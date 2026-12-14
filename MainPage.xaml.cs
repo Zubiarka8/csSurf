@@ -1,23 +1,37 @@
-﻿namespace csSurf;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace csSurf;
 
 public partial class MainPage : ContentPage
 {
-	int count = 0;
+	// Fixed point (Bilbao coast) for the hello-world demo.
+	const string Coords = "latitude=43.37&longitude=-2.5";
+	const string Marine = "https://marine-api.open-meteo.com/v1/marine";
+	const string Forecast = "https://api.open-meteo.com/v1/forecast";
+
+	static readonly HttpClient Http = new();
 
 	public MainPage()
 	{
 		InitializeComponent();
 	}
 
-	private void OnCounterClicked(object? sender, EventArgs e)
+	protected override async void OnAppearing()
 	{
-		count++;
+		base.OnAppearing();
+		try
+		{
+			var wave = (await Http.GetFromJsonAsync<JsonElement>($"{Marine}?{Coords}&current=wave_height,wave_period")).GetProperty("current");
+			var wind = (await Http.GetFromJsonAsync<JsonElement>($"{Forecast}?{Coords}&current=wind_speed_10m")).GetProperty("current");
 
-		if (count == 1)
-			CounterBtn.Text = $"Clicked {count} time";
-		else
-			CounterBtn.Text = $"Clicked {count} times";
-
-		SemanticScreenReader.Announce(CounterBtn.Text);
+			WaveLabel.Text = $"Olatuak: {wave.GetProperty("wave_height")} m, {wave.GetProperty("wave_period")} s";
+			WindLabel.Text = $"Haizea: {wind.GetProperty("wind_speed_10m")} km/h";
+		}
+		catch (Exception ex)
+		{
+			WaveLabel.Text = "Errorea datuak lortzean";
+			WindLabel.Text = ex.Message;
+		}
 	}
 }
