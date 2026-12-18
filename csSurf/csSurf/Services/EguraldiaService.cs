@@ -27,6 +27,7 @@ namespace csSurf.Services;
 public class EguraldiaService
 {
     private const string GeocodingUrl = "https://geocoding-api.open-meteo.com/v1/search";
+    private const string ReverseUrl = "https://nominatim.openstreetmap.org/reverse";
     private const string MarineUrl = "https://marine-api.open-meteo.com/v1/marine";
     private const string ForecastUrl = "https://api.open-meteo.com/v1/forecast";
     private const int IragarpenEgunak = 7;
@@ -78,6 +79,43 @@ public class EguraldiaService
             });
         }
         return emaitzak;
+    }
+
+    /// <summary>
+    /// Koordenatu batzuen lekuaren izena (herria, eskualdea, herrialdea) euskaraz lortzen du
+    /// OpenStreetMap Nominatim-ekin (doakoa, gakorik gabe). Huts egiten badu, kokapena ez da aldatzen.
+    /// </summary>
+    /// <param name="kokapena">Izena eguneratu behar zaion kokapena.</param>
+    public async Task EzarriLekuIzenaAsync(Kokapena kokapena)
+    {
+        try
+        {
+            string url = $"{ReverseUrl}?format=jsonv2&zoom=12&accept-language=eu&lat={kokapena.Latitudea.ToString(Inv)}&lon={kokapena.Longitudea.ToString(Inv)}";
+            using var eskaera = new HttpRequestMessage(HttpMethod.Get, url);
+            eskaera.Headers.UserAgent.ParseAdd("csSurf/1.0"); // Nominatim-ek eskatzen du
+            using var erantzuna = await Http.SendAsync(eskaera);
+            erantzuna.EnsureSuccessStatusCode();
+            using var doc = JsonDocument.Parse(await erantzuna.Content.ReadAsStringAsync());
+            if (!doc.RootElement.TryGetProperty("address", out var helbidea)) return;
+
+            string? Hartu(params string[] gakoak)
+            {
+                foreach (var g in gakoak)
+                    if (helbidea.TryGetProperty(g, out var v) && !string.IsNullOrWhiteSpace(v.GetString())) return v.GetString();
+                return null;
+            }
+
+            string? izena = Hartu("city", "town", "village", "municipality", "hamlet", "suburb", "county");
+            if (izena == null) return;
+
+            var zatiak = new[] { Hartu("state", "region"), Hartu("country") }.Where(z => !string.IsNullOrWhiteSpace(z));
+            kokapena.Izena = izena;
+            kokapena.Herrialdea = string.Join(", ", zatiak);
+        }
+        catch
+        {
+            // Izena lortzen ez bada, lehengo izena (koordenatuak) mantentzen da
+        }
     }
 
     // ==========================================

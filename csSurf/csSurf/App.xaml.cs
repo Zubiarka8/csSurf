@@ -30,8 +30,8 @@ public partial class App : Application
 			Title = "csSurf",
 			Width = 1440,
 			Height = 920,
-			MinimumWidth = 1100,
-			MinimumHeight = 700
+			MinimumWidth = 360,
+			MinimumHeight = 500
 		};
 	}
 }

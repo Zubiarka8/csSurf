@@ -46,6 +46,8 @@ public partial class MainPage : ContentPage
     private int _eskaeraZenbakia;
     private bool _hasieratuta;
     private bool _hautapenaAldatzen;
+    private bool _diseinuaEzarrita;
+    private bool _estua;   // pantaila estua: alboko panela ezkutatzen da (telefonoa, tableta bertikala)
 
     /// <summary>
     /// Orria sortzen du, zerrendak eta grafikoa kontrolei lotuz.
@@ -59,6 +61,8 @@ public partial class MainPage : ContentPage
         grafikoaView.Drawable = _grafikoa;
 
         EguneratuBotoienEgoera();
+
+        SizeChanged += (_, _) => EgokituInterfazea();
     }
 
     /// <summary>
@@ -128,6 +132,16 @@ public partial class MainPage : ContentPage
     /// bere iragarpena kargatzeko. Aurreko lekuak zerrendan gordeta geratzen dira.
     /// </summary>
     /// <param name="berria">Gehitu edo hautatu beharreko lekua.</param>
+    /// <summary>
+    /// Koordenatuen lekuaren benetako izena jartzen du (botoiak blokeatuta bitartean).
+    /// </summary>
+    private async Task IzenaEzarriAsync(Kokapena kokapena)
+    {
+        EzarriKargatzen(true);
+        try { await _zerbitzua.EzarriLekuIzenaAsync(kokapena); }
+        finally { EzarriKargatzen(false); }
+    }
+
     private async Task GehituEtaHautatuAsync(Kokapena berria)
     {
         // Koordenatu berdinak dituen lekurik badago, hori berrerabili
@@ -383,6 +397,7 @@ public partial class MainPage : ContentPage
     {
         _kokapenaHautatua = e.CurrentSelection.FirstOrDefault() as Kokapena;
         EguneratuBotoienEgoera();
+        if (_estua && _kokapenaHautatua != null) albopanela.IsVisible = false;
 
         if (_kokapenaHautatua != null)
             await KargatuIragarpenaAsync(_kokapenaHautatua, false);
@@ -480,13 +495,15 @@ public partial class MainPage : ContentPage
         if (SaiatuKoordenatuakIrakurtzen(testua, out double lat, out double lon))
         {
             entBilatu.Text = string.Empty;
-            await GehituEtaHautatuAsync(new Kokapena
+            var eskuzkoa = new Kokapena
             {
                 Izena = $"Kokapena {lat.ToString("0.00", CultureInfo.InvariantCulture)}, {lon.ToString("0.00", CultureInfo.InvariantCulture)}",
                 Herrialdea = "Eskuz sartutako koordenatuak",
                 Latitudea = lat,
                 Longitudea = lon
-            });
+            };
+            await IzenaEzarriAsync(eskuzkoa);
+            await GehituEtaHautatuAsync(eskuzkoa);
             return;
         }
 
@@ -599,13 +616,15 @@ public partial class MainPage : ContentPage
             return;
         }
 
-        await GehituEtaHautatuAsync(new Kokapena
+        var nireKokapena = new Kokapena
         {
-            Izena = "📍 Nire kokapena",
+            Izena = "Nire kokapena",
             Herrialdea = "Gailuaren kokapena",
             Latitudea = kokapena.Latitude,
             Longitudea = kokapena.Longitude
-        });
+        };
+        await IzenaEzarriAsync(nireKokapena);
+        await GehituEtaHautatuAsync(nireKokapena);
     }
 
     // ==========================================
@@ -698,5 +717,81 @@ public partial class MainPage : ContentPage
             _hautapenaAldatzen = false;
             ErakutsiOrdua(indizea);
         }
+    }
+
+    // ==========================================
+    // DISEINU MOLDAGARRIA (telefonoa, tableta, PCa)
+    // ==========================================
+
+    /// <summary>
+    /// Alboko panela irekitzen/ixten du (pantaila estuetan bakarrik ikusten diren botoiak).
+    /// </summary>
+    private void OnAlboaToggleClicked(object? sender, EventArgs e) =>
+        albopanela.IsVisible = !albopanela.IsVisible;
+
+    /// <summary>
+    /// Leihoaren zabalerara egokitzen du diseinua: pantaila estuetan alboko panela
+    /// gainjarrita (☰ botoiarekin) eta parametroak lerro anitzetan.
+    /// </summary>
+    private void EgokituInterfazea()
+    {
+        double w = Width;
+        if (w <= 0) return;
+
+        bool estua = w < 900;
+        double edukiZabalera = estua ? w : w - 320;
+        bool txikia = edukiZabalera < 520;
+
+        if (!_diseinuaEzarrita || estua != _estua)
+        {
+            _diseinuaEzarrita = true;
+            _estua = estua;
+            gridNagusia.ColumnDefinitions[0].Width = estua ? new GridLength(0) : new GridLength(320);
+            Grid.SetColumnSpan(albopanela, estua ? 2 : 1);
+            albopanela.IsVisible = !estua;
+            btnMenua.IsVisible = estua;
+            btnAlboaItxi.IsVisible = estua;
+        }
+
+        // Parametro-txartelak: 5 zutabe zabaletan; olatua lerro osoan + 4 edo 2 zutabe estuetan
+        var txartelak = gridParametroak.Children.Cast<View>().ToList();
+        gridParametroak.ColumnDefinitions.Clear();
+        gridParametroak.RowDefinitions.Clear();
+        if (edukiZabalera >= 900)
+        {
+            gridParametroak.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(1.4, GridUnitType.Star)));
+            for (int i = 1; i < txartelak.Count; i++) gridParametroak.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            for (int i = 0; i < txartelak.Count; i++) { Grid.SetRow(txartelak[i], 0); Grid.SetColumn(txartelak[i], i); Grid.SetColumnSpan(txartelak[i], 1); }
+        }
+        else
+        {
+            int k = edukiZabalera >= 520 ? 4 : 2;
+            for (int i = 0; i < k; i++) gridParametroak.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            for (int i = 0; i <= (txartelak.Count - 1 + k - 1) / k; i++) gridParametroak.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            // Ordena: olatua, swell-a, marea, haizea, eguraldia (gainerakoak bikoteka)
+            var ordena = new[] { txartelak[0], txartelak[1], txartelak[3], txartelak[2], txartelak[4] };
+            Grid.SetRow(ordena[0], 0); Grid.SetColumn(ordena[0], 0); Grid.SetColumnSpan(ordena[0], k);
+            for (int i = 1; i < ordena.Length; i++) { Grid.SetRow(ordena[i], 1 + (i - 1) / k); Grid.SetColumn(ordena[i], (i - 1) % k); Grid.SetColumnSpan(ordena[i], 1); }
+        }
+
+        vslEdukia.Padding = txikia ? new Thickness(10) : edukiZabalera < 700 ? new Thickness(16) : new Thickness(28, 24);
+        vslEdukia.Spacing = txikia ? 12 : 20;
+        lblLekua.FontSize = txikia ? 26 : edukiZabalera < 700 ? 32 : 38;
+        foreach (var txartela in vslEdukia.Children.OfType<Border>())
+            txartela.Padding = txikia ? new Thickness(12) : new Thickness(20);
+        // Letra handiagoak telefonoan: balio nagusiak eta xehetasunak errazago irakurtzeko
+        lblOlatua.FontSize = txikia ? 44 : 36;
+        foreach (var l in new[] { lblSwell, lblHaizea, lblMarea })
+            l.FontSize = txikia ? 30 : 24;
+        lblTenperatura.FontSize = txikia ? 24 : 20;
+        foreach (var l in new[] { lblOlatuXehetasuna, lblSwellXehetasuna, lblHaizeXehetasuna, lblHurrengoMarea, lblDeskribapena })
+            l.FontSize = txikia ? 14 : 12;
+        gridParametroak.ColumnSpacing = gridParametroak.RowSpacing = txikia ? 10 : 12;
+        gridTaula.ColumnDefinitions[0].Width = new GridLength(txikia ? 88 : 110);
+
+        // Grafikoa: 840 px (egun bakoitzeko ~120 px) eta alboetara korritu; pantaila zabalean eremu osoa betetzen du
+        double grafikoZabalera = Math.Max(640, edukiZabalera - 2 * vslEdukia.Padding.Left - 40);
+        grafikoaView.WidthRequest = estua || txikia ? 840 : grafikoZabalera;
+        grafikoaView.HeightRequest = txikia ? 360 : 320;
     }
 }

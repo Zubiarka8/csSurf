@@ -459,7 +459,7 @@ public class IragarpenGrafikoa : IDrawable
         canvas.StrokeColor = SwellKolorea;
         canvas.StrokeSize = 2;
         canvas.DrawLine(x, y + 6, x + 16, y + 6);
-        canvas.DrawString("Swell-a", x + 22, y, 60, 12, HorizontalAlignment.Left, VerticalAlignment.Center);
+        canvas.DrawString("Olatu luzea", x + 22, y, 60, 12, HorizontalAlignment.Left, VerticalAlignment.Center);
 
         // Marea: lerro etena
         if (mareaDago)
@@ -469,7 +469,7 @@ public class IragarpenGrafikoa : IDrawable
             canvas.StrokeDashPattern = new float[] { 6, 4 };
             canvas.DrawLine(x, y + 6, x + 16, y + 6);
             canvas.StrokeDashPattern = null;
-            canvas.DrawString("Marea (▲ gora, ▼ behera)", x + 22, y, 180, 12, HorizontalAlignment.Left, VerticalAlignment.Center);
+            canvas.DrawString("Marea ▲▼", x + 22, y, 90, 12, HorizontalAlignment.Left, VerticalAlignment.Center);
         }
     }
 }
