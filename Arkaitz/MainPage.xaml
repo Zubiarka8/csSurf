@@ -14,5 +14,5 @@
         <Label x:Name="LblOlatuak" Style="{StaticResource SubHeadline}" />
         <Label x:Name="LblHaizea" Style="{StaticResource SubHeadline}" />
     </VerticalStackLayout>
-
+    <!-- asd -->
 </ContentPage>

@@ -1,0 +1,9 @@
+{
+    "editor.tabCompletion": "on",
+    "[xaml]": {
+        "editor.quickSuggestions": {
+            "other": "on",
+            "strings": "on"
+        }
+    }
+}

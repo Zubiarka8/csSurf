@@ -1,0 +1,46 @@
+# Build output
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+publish/
+*.apk
+*.aab
+*.ipa
+*.app
+*.msix
+*.appx
+
+# IDEs
+.vscode/
+.vs/
+.idea/
+*.user
+*.suo
+*.userprefs
+*.DotSettings.user
+launchSettings.json
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+
+# Test and coverage
+TestResults/
+*.trx
+coverage*.xml
+
+# Logs
+*.log
+
+# macOS
+.DS_Store
+
+# Secrets and local config
+.env
+*.pfx
+*.keystore
+*.jks
+appsettings.Development.json
