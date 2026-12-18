@@ -2,9 +2,9 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Run csSurf (Mac Catalyst)",
+      "label": "Run Arkaitz (Mac Catalyst)",
       "type": "shell",
-      "command": "dotnet build -f net9.0-maccatalyst && open bin/Debug/net9.0-maccatalyst/maccatalyst-arm64/csSurf.app",
+      "command": "dotnet build -f net9.0-maccatalyst && open bin/Debug/net9.0-maccatalyst/maccatalyst-arm64/Arkaitz.app",
       "problemMatcher": "$msCompile",
       "group": { "kind": "build", "isDefault": true }
     }

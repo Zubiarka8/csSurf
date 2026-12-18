@@ -2,13 +2,13 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "csSurf .NET 9 (Meteor Mono)",
+      "name": "Arkaitz .NET 9 (Meteor Mono)",
       "type": "dotnet-meteor-mono.debugger",
       "request": "launch",
       "preLaunchTask": "dotnet-meteor-mono: Build"
     },
     {
-      "name": "csSurf .NET 10 (Meteor)",
+      "name": "Arkaitz .NET 10 (Meteor)",
       "type": "dotnet-meteor.debugger",
       "request": "launch",
       "preLaunchTask": "dotnet-meteor: Build"

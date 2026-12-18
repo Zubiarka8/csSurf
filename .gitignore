@@ -1,0 +1,12 @@
+# OS
+.DS_Store
+
+# Visual Studio / build output
+.vs/
+bin/
+obj/
+*.user
+*.userprefs
+
+# Claude Code local files
+.claude/

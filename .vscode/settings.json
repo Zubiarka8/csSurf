@@ -5,5 +5,8 @@
             "other": "on",
             "strings": "on"
         }
-    }
+    },
+    "dotrush.roslyn.projectOrSolutionFiles": [
+        "/Users/arkaitz/Documents/InterfazeProiektuak/csSurf/csSurf/Arkaitz/Arkaitz.csproj"
+    ]
 }
