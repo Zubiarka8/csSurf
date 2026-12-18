@@ -4,47 +4,37 @@ using csSurf.Models;
 
 namespace csSurf.Services;
 
-/*
- * EguraldiaService klasea
- * ---------------------------------------------------------------
- * Open-Meteo WebAPIekin komunikatzeko zerbitzua:
- *  - GEOCODING: leku-izen batetik koordenatuak lortzeko.
- *  - MARINE:    olatuak, swell-a eta itsas maila (mareak).
- *  - FORECAST:  haizea, tenperatura, prezipitazioa eta eguraldi-kodea.
- *
- * CACHE SISTEMA (maila aurreratua):
- *  Leku berari denbora motzean (CacheIraupena) berriz galdetzen bazaio,
- *  WebAPIari deitu beharrean gordetako erantzunak erabiltzen dira.
- *  Bi mailatan gordetzen da:
- *   1. Memorian (_memoriaCache): aplikazioa irekita dagoen bitartean.
- *   2. Diskoan (FileSystem.CacheDirectory): aplikazioa itxi eta berriz
- *      irekitzen bada ere, datuak oraindik freskoak badira berrerabiltzeko.
- *
- * Egoera-aldagaiak:
- *  - Http: aplikazio osoan partekatutako HttpClient bakarra.
- *  - _memoriaCache: lekuaren gakoa -> WebAPIaren erantzun gordinak.
- */
+/// <summary>
+/// Kanpoko APIekin hitz egiten du: Open-Meteo (geocoding, marine eta forecast) eta
+/// OpenStreetMap Nominatim (koordenatuetatik leku-izena).
+/// Cache bat ere badu: leku bati <see cref="CacheIraupena"/> barruan berriz galdetzen bazaio,
+/// gordetako erantzunak erabiltzen dira memoriatik edo diskotik, APIari deitu gabe.
+/// </summary>
 public class EguraldiaService
 {
+    /// <summary>Leku-izenetik koordenatuak lortzeko APIa.</summary>
     private const string GeocodingUrl = "https://geocoding-api.open-meteo.com/v1/search";
+    /// <summary>Koordenatuetatik leku-izena lortzeko APIa.</summary>
     private const string ReverseUrl = "https://nominatim.openstreetmap.org/reverse";
+    /// <summary>Olatuen eta itsas mailaren APIa.</summary>
     private const string MarineUrl = "https://marine-api.open-meteo.com/v1/marine";
+    /// <summary>Haizearen eta eguraldiaren APIa.</summary>
     private const string ForecastUrl = "https://api.open-meteo.com/v1/forecast";
+    /// <summary>Eskatzen diren iragarpen-egunak.</summary>
     private const int IragarpenEgunak = 7;
 
+    /// <summary>HttpClient bakarra aplikazio osoarentzat, konexioak berrerabiltzeko.</summary>
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
+    /// <summary>Zenbakiak puntuarekin idazteko, APIek hala eskatzen dutelako.</summary>
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
+    /// <summary>Memoriako cachea: lekuaren gakoa eta APIen erantzun gordinak.</summary>
     private readonly Dictionary<string, CacheSarrera> _memoriaCache = new();
 
     /// <summary>
     /// Cacheko datuak baliozkotzat hartzen diren denbora-tartea.
     /// </summary>
     public static readonly TimeSpan CacheIraupena = TimeSpan.FromMinutes(30);
-
-    // ==========================================
-    // LEKUAK BILATU (GEOCODING)
-    // ==========================================
 
     /// <summary>
     /// Leku-izen bat Open-Meteo Geocoding APIan bilatu eta bat datozen
@@ -63,10 +53,12 @@ public class EguraldiaService
         if (!doc.RootElement.TryGetProperty("results", out var results))
             return emaitzak;
 
+        // Emaitza bakoitza kokapen bihurtu
         foreach (var r in results.EnumerateArray())
         {
             // Eskualdea eta herrialdea batu (biak aukerakoak dira)
             var zatiak = new List<string>();
+            // Eskualdea eta herrialdea aukerakoak dira, daudenean bakarrik gehitu
             if (r.TryGetProperty("admin1", out var admin1)) zatiak.Add(admin1.GetString() ?? "");
             if (r.TryGetProperty("country", out var herrialdea)) zatiak.Add(herrialdea.GetString() ?? "");
 
@@ -96,16 +88,21 @@ public class EguraldiaService
             using var erantzuna = await Http.SendAsync(eskaera);
             erantzuna.EnsureSuccessStatusCode();
             using var doc = JsonDocument.Parse(await erantzuna.Content.ReadAsStringAsync());
+            // Helbiderik ez badago (itsasoa, basamortua...), kokapena ez da aldatzen
             if (!doc.RootElement.TryGetProperty("address", out var helbidea)) return;
 
+            // Gakoen zerrendan lehen balio betea itzultzen du (APIak herri-mota desberdinak erabiltzen ditu)
             string? Hartu(params string[] gakoak)
             {
+                // Gako bakoitza probatu, balioa duen lehena itzultzeko
                 foreach (var g in gakoak)
                     if (helbidea.TryGetProperty(g, out var v) && !string.IsNullOrWhiteSpace(v.GetString())) return v.GetString();
                 return null;
             }
 
+            // Herri-izenik ez badago, ez dugu ezer aldatzen
             string? izena = Hartu("city", "town", "village", "municipality", "hamlet", "suburb", "county");
+            // Herri-izenik ez badago, lehengo izena mantendu
             if (izena == null) return;
 
             var zatiak = new[] { Hartu("state", "region"), Hartu("country") }.Where(z => !string.IsNullOrWhiteSpace(z));
@@ -117,10 +114,6 @@ public class EguraldiaService
             // Izena lortzen ez bada, lehengo izena (koordenatuak) mantentzen da
         }
     }
-
-    // ==========================================
-    // IRAGARPENA LORTU (CACHEAREKIN)
-    // ==========================================
 
     /// <summary>
     /// Leku baten iragarpena itzultzen du. Lehenik cachean begiratzen du eta,
@@ -135,6 +128,7 @@ public class EguraldiaService
         CacheSarrera? sarrera = behartu ? null : BilatuCachean(gakoa);
         bool cachetik = sarrera != null;
 
+        // Cachean ez badago (edo zaharkituta badago), APIei deitu
         if (sarrera == null)
         {
             // Cachean ez dago (edo zaharkituta dago): bi WebAPIei aldi berean galdetu
@@ -184,13 +178,10 @@ public class EguraldiaService
         }
         catch (HttpRequestException)
         {
+            // Lehorreko lekuetan MARINE APIak errorea ematen du: ez da hutsegitea, itsasoko daturik ez dagoela esan nahi du
             return null;
         }
     }
-
-    // ==========================================
-    // CACHEA (MEMORIA + DISKOA)
-    // ==========================================
 
     /// <summary>
     /// Gako baten sarrera freskoa bilatzen du, lehenik memorian eta gero diskoan.
@@ -207,9 +198,11 @@ public class EguraldiaService
         try
         {
             string fitxategia = CacheFitxategia(gakoa);
+            // Diskoko fitxategirik ez badago, ez dago cacherik
             if (!File.Exists(fitxategia)) return null;
 
             sarrera = JsonSerializer.Deserialize<CacheSarrera>(File.ReadAllText(fitxategia));
+            // Fitxategia irakurri ezin bada edo zaharkituta badago, ez da baliozkoa
             if (sarrera == null || !sarrera.Freskoa) return null;
 
             // Diskotik irakurritakoa memorian ere gorde hurrengo aldirako
@@ -249,6 +242,7 @@ public class EguraldiaService
         _memoriaCache.Clear();
         try
         {
+            // Aplikazioaren cache-fitxategi guztiak ezabatu
             foreach (var fitxategia in Directory.GetFiles(FileSystem.CacheDirectory, "cssurf_*.json"))
                 File.Delete(fitxategia);
         }
@@ -265,10 +259,6 @@ public class EguraldiaService
     /// <returns>Fitxategiaren bidea aplikazioaren cache-karpetan.</returns>
     private static string CacheFitxategia(string gakoa) =>
         Path.Combine(FileSystem.CacheDirectory, $"cssurf_{gakoa}.json");
-
-    // ==========================================
-    // JSON ERANTZUNAK ANALIZATU
-    // ==========================================
 
     /// <summary>
     /// MARINE eta FORECAST APIen JSON erantzunak Iragarpena objektu bihurtzen ditu:
@@ -291,15 +281,18 @@ public class EguraldiaService
         using var mDoc = marineJson != null ? JsonDocument.Parse(marineJson) : null;
         JsonElement mOrduak = default;
         var mIndizeak = new Dictionary<string, int>();
+        // MARINE erantzunak ordu-zerrenda badu, ordu bakoitzaren posizioa gorde
         if (mDoc != null && mDoc.RootElement.TryGetProperty("hourly", out mOrduak))
         {
             int j = 0;
+            // Ordu bakoitzaren testua eta bere posizioa
             foreach (var t in mOrduak.GetProperty("time").EnumerateArray())
                 mIndizeak[t.GetString() ?? ""] = j++;
         }
 
         // FORECAST-eko ordu bakoitzeko datu-objektu bat sortu
         int i = 0;
+        // FORECAST-eko ordu bakoitzeko
         foreach (var t in fOrduak.GetProperty("time").EnumerateArray())
         {
             string orduTestua = t.GetString() ?? "";
@@ -320,9 +313,9 @@ public class EguraldiaService
                 datua.OlatuAltuera = Balioa(mOrduak, "wave_height", m);
                 datua.OlatuNorabidea = Balioa(mOrduak, "wave_direction", m);
                 datua.OlatuPeriodoa = Balioa(mOrduak, "wave_period", m);
-                datua.SwellAltuera = Balioa(mOrduak, "swell_wave_height", m);
-                datua.SwellNorabidea = Balioa(mOrduak, "swell_wave_direction", m);
-                datua.SwellPeriodoa = Balioa(mOrduak, "swell_wave_period", m);
+                datua.OlatuLuzeAltuera = Balioa(mOrduak, "swell_wave_height", m);
+                datua.OlatuLuzeNorabidea = Balioa(mOrduak, "swell_wave_direction", m);
+                datua.OlatuLuzePeriodoa = Balioa(mOrduak, "swell_wave_period", m);
                 datua.ItsasMaila = Balioa(mOrduak, "sea_level_height_msl", m);
             }
 
@@ -337,6 +330,7 @@ public class EguraldiaService
         var orainLekuan = DateTime.SpecifyKind(DateTime.UtcNow.AddSeconds(utcDesfasea), DateTimeKind.Unspecified);
         // Uneko ordua = "orain" baino handiagoa den lehen orduaren aurrekoa
         int hurrengoa = iragarpena.Orduak.FindIndex(o => o.Ordua > orainLekuan);
+        // Uneko ordua: "orain" baino lehenagoko azkena. Ez badago orduren bat geroagokoa, azkena; lehena bada, lehena
         iragarpena.OraingoIndizea = hurrengoa switch
         {
             -1 => Math.Max(0, iragarpena.Orduak.Count - 1),
@@ -371,16 +365,13 @@ public class EguraldiaService
     /// <returns>Balioa, edo null ez badago edo null bada.</returns>
     private static double? Balioa(JsonElement orduak, string izena, int i)
     {
+        // Aldagairik ez badago edo indizea tartetik kanpo badago, ez dago balioa
         if (!orduak.TryGetProperty(izena, out var zerrenda) || i >= zerrenda.GetArrayLength())
             return null;
 
         var elementua = zerrenda[i];
         return elementua.ValueKind == JsonValueKind.Number ? elementua.GetDouble() : null;
     }
-
-    // ==========================================
-    // MAREAK KALKULATU
-    // ==========================================
 
     /// <summary>
     /// Itsas mailaren orduz orduko kurban maximo lokalak (itsasgorak) eta
@@ -393,13 +384,17 @@ public class EguraldiaService
     {
         var mareak = new List<MareaGertaera>();
 
+        // Lehen eta azken orduak ez dira begiratzen, bi aldeetako ondokoak behar direlako
         for (int i = 1; i < orduak.Count - 1; i++)
         {
             double? a = orduak[i - 1].ItsasMaila, b = orduak[i].ItsasMaila, c = orduak[i + 1].ItsasMaila;
+            // Hiru mailetatik bat falta bada, ezin da muturrik zehaztu
             if (a == null || b == null || c == null) continue;
 
+            // Muturra: ondokoak baino altuagoa (itsasgora) edo baxuagoa (itsasbehera)
             bool gora = b > a && b >= c;
             bool behera = b < a && b <= c;
+            // Ez da ez gora ez behera: ez da marea-gertaerarik
             if (!gora && !behera) continue;
 
             // Parabola-interpolazioa: muturraren desplazamendua orduetan (-1..1)
@@ -418,16 +413,10 @@ public class EguraldiaService
         return mareak;
     }
 
-    // ==========================================
-    // CACHE SARRERA
-    // ==========================================
-
-    /*
-     * CacheSarrera klasea
-     * Leku baten WebAPI erantzun gordinak eta lortu ziren data gordetzen ditu.
-     * Erantzun gordinak gordetzen dira (ez modeloak), JSON gisa serializatzeko
-     * errazak direlako eta berriz analizatzean "orain" ondo kalkulatzeko.
-     */
+    /// <summary>
+    /// Leku baten API erantzun gordinak eta lortu ziren data. Gordinak gordetzen dira modeloa
+    /// ez, berriz analizatzean "orain" ordua ondo kalkulatzeko.
+    /// </summary>
     private class CacheSarrera
     {
         /// <summary>

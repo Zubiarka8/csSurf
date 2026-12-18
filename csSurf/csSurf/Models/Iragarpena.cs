@@ -1,12 +1,9 @@
 namespace csSurf.Models;
 
-/*
- * Iragarpena klasea
- * ---------------------------------------------------------------
- * Leku baten iragarpen osoa: orduz orduko datuak, kalkulatutako mareak eta
- * datuen jatorriari buruzko informazioa (noiz lortu ziren eta cachetik
- * datozen ala ez). EguraldiaService-k sortzen du eta MainPage-k erakusten du.
- */
+/// <summary>
+/// Leku baten iragarpen osoa: orduz orduko datuak, kalkulatutako mareak eta datuen jatorria
+/// (noiz lortu ziren eta cachetik datozen). EguraldiaService-k sortzen du eta MainPage-k erakusten du.
+/// </summary>
 public class Iragarpena
 {
     /// <summary>

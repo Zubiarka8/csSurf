@@ -5,17 +5,10 @@ using System.Text.Json.Serialization;
 
 namespace csSurf.Models;
 
-/*
- * Kokapena klasea
- * ---------------------------------------------------------------
- * Erabiltzaileak gordetako leku bat adierazten du (hondartza, herria edo
- * koordenatu zehatzak). Ezkerreko zerrendan erakusten da eta gailuan
- * gordetzen da (Preferences), aplikazioa berriz irekitzean berreskuratzeko.
- *
- * Egoera-aldagaiak:
- *  - _lehenetsia: lekua defektuzkoa den ala ez (aplikazioa irekitzean
- *    lehenbizi kargatzen dena). Aldatzean UI-ari jakinarazten zaio.
- */
+/// <summary>
+/// Erabiltzaileak gordetako leku bat (herria, hondartza edo koordenatu zehatzak).
+/// Ezkerreko zerrendan erakusten da eta Preferences-en gordetzen da, aplikazioa berriz irekitzean berreskuratzeko.
+/// </summary>
 public class Kokapena : INotifyPropertyChanged
 {
     private bool _lehenetsia;
@@ -24,10 +17,6 @@ public class Kokapena : INotifyPropertyChanged
     /// Propietate baten balioa aldatzean UI-ari abisatzeko gertaera.
     /// </summary>
     public event PropertyChangedEventHandler? PropertyChanged;
-
-    // ==========================================
-    // DATU NAGUSIAK
-    // ==========================================
 
     /// <summary>
     /// Lekuaren izena (adib. "Mundaka").
@@ -57,16 +46,13 @@ public class Kokapena : INotifyPropertyChanged
         get => _lehenetsia;
         set
         {
+            // Balio bera bada ez dago zer jakinarazi
             if (_lehenetsia == value) return;
             _lehenetsia = value;
             JakinaraziAldaketa();
             JakinaraziAldaketa(nameof(IzenaIkonoarekin));
         }
     }
-
-    // ==========================================
-    // UI-RAKO PROPIETATE KALKULATUAK
-    // ==========================================
 
     /// <summary>
     /// Zerrendan erakusteko izena; defektuzkoa bada izarra gehitzen zaio.
@@ -88,10 +74,6 @@ public class Kokapena : INotifyPropertyChanged
     [JsonIgnore]
     public string Gakoa =>
         $"{Latitudea.ToString("0.000", CultureInfo.InvariantCulture)}_{Longitudea.ToString("0.000", CultureInfo.InvariantCulture)}";
-
-    // ==========================================
-    // LAGUNTZAILEAK
-    // ==========================================
 
     /// <summary>
     /// PropertyChanged gertaera jaurtitzen du emandako propietatearentzat.

@@ -1,12 +1,8 @@
 ﻿namespace csSurf;
 
-/*
- * App klasea
- * ---------------------------------------------------------------
- * Aplikazioaren sarrera-puntua: gai argia ezartzen du eta leiho nagusia
- * sortzen du (Windows-en hasierako tamaina eta gutxieneko tamaina finkatuta,
- * panel guztiak ondo ikusteko).
- */
+/// <summary>
+/// Aplikazioaren sarrera-puntua: gai argia behartzen du eta leiho nagusia sortzen du.
+/// </summary>
 public partial class App : Application
 {
 	/// <summary>

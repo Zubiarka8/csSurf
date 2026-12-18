@@ -9,9 +9,7 @@
     <!-- Grid nagusia: ezkerrean alboko panel iluna (lekuak), eskuinean iragarpenaren xehetasuna -->
     <Grid x:Name="gridNagusia" ColumnDefinitions="320,*">
 
-        <!-- ========================================== -->
-        <!-- EZKERREKO PANELA (Bilatzailea eta Lekuak)  -->
-        <!-- ========================================== -->
+        <!-- EZKERREKO PANELA (Bilatzailea eta Lekuak) -->
         <!-- Alboko panela: itsaso-koloreko degradatu bertikala -->
         <Border x:Name="albopanela"
                 Grid.Column="0"
@@ -25,10 +23,12 @@
                 </LinearGradientBrush>
             </Border.Background>
 
+            <!-- Alboko panelaren zortzi errenkadak: logoa, bilatzailea, botoiak, lekuen zerrenda (zabalera guztia hartzen du) eta oina -->
             <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="14">
 
                 <!-- Aplikazioaren logoa eta izenburua -->
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                <!-- Logoa eta izenburua ondoz ondo -->
                 <HorizontalStackLayout Grid.Column="0" Spacing="12">
                     <!-- Logoaren ikonoa: turkesa koloreko karratu biribildua -->
                     <Border WidthRequest="46"
@@ -41,6 +41,7 @@
                                HorizontalOptions="Center"
                                VerticalOptions="Center" />
                     </Border>
+                    <!-- Aplikazioaren izena eta azpititulua -->
                     <VerticalStackLayout VerticalOptions="Center" Spacing="0">
                         <Label Text="csSurf"
                                FontSize="24"
@@ -68,6 +69,7 @@
                         StrokeShape="RoundRectangle 12"
                         Padding="6,4,4,4"
                         Margin="0,10,0,0">
+                    <!-- Sarrera-eremua eta bilatzeko botoia ondoz ondo -->
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                         <!-- Bilatu beharreko testua (Enter sakatuta ere bilatzen du) -->
                         <Entry x:Name="entBilatu"
@@ -188,15 +190,12 @@
             </Grid>
         </Border>
 
-        <!-- ========================================== -->
-        <!-- ESKUINEKO PANELA (Iragarpenaren xehetasuna)-->
-        <!-- ========================================== -->
+        <!-- ESKUINEKO PANELA (Iragarpenaren xehetasuna) -->
         <ScrollView Grid.Column="1">
+            <!-- Eskuineko edukia: goiburua, uneko egoera, taula, grafikoa eta mareak, goitik behera -->
             <VerticalStackLayout x:Name="vslEdukia" Padding="28,24" Spacing="20">
 
-                <!-- ========================================== -->
-                <!-- GOIBURUA (Lekua eta datuen jatorria)       -->
-                <!-- ========================================== -->
+                <!-- GOIBURUA (Lekua eta datuen jatorria) -->
                 <!-- Goiburu-txartela: itsas degradatu horizontala eta itzala -->
                 <Border StrokeThickness="0"
                         StrokeShape="RoundRectangle 20"
@@ -212,6 +211,7 @@
                         <Shadow Brush="{StaticResource ItzalKolorea}" Offset="0,10" Radius="24" Opacity="0.25" />
                     </Border.Shadow>
 
+                    <!-- Goiburua: ☰ botoia, lekuaren izena, kargatze-adierazlea eta eguneratzeko botoia -->
                     <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="14">
                         <!-- Alboko panela irekitzeko botoia (pantaila estuetan bakarrik) -->
                         <Button x:Name="btnMenua"
@@ -221,6 +221,7 @@
                                 Style="{StaticResource BotoiGardena}"
                                 VerticalOptions="Start"
                                 Clicked="OnAlboaToggleClicked" />
+                        <!-- Lekuaren izena, xehetasuna eta datuen jatorria -->
                         <VerticalStackLayout Grid.Column="1" Spacing="4">
                             <Label Text="SURF IRAGARPENA" Style="{StaticResource AlboIzenburua}" TextColor="#BFE3FF" />
                             <!-- Zein lekuren informazioa ari garen erakusten -->
@@ -263,11 +264,10 @@
                     </Grid>
                 </Border>
 
-                <!-- ========================================== -->
-                <!-- UNEKO ITSAS EGOERA                         -->
-                <!-- ========================================== -->
+                <!-- UNEKO ITSAS EGOERA -->
                 <!-- Uneko egoeraren txartela: olatua nabarmenduta eta beste parametroak ondoan -->
                 <Border Style="{StaticResource Txartela}">
+                    <!-- Txartelaren barruko edukia: izenburua, abisua eta parametroak -->
                     <VerticalStackLayout Spacing="14">
                         <Label x:Name="lblEgoeraIzenburua"
                                Text="Uneko itsas egoera"
@@ -291,6 +291,7 @@
                                     <Border x:Name="brdOlatua" Style="{StaticResource BalioPilula}" Padding="14,6">
                                         <Label x:Name="lblOlatua" Text="-" Style="{StaticResource BalioHandia}" FontSize="36" />
                                     </Border>
+                                    <!-- Norabidearen gezia eta testua ondoz ondo -->
                                     <HorizontalStackLayout Spacing="8">
                                         <!-- Norabidearen gezia, zirkulu zuri batean -->
                                         <Border WidthRequest="30" HeightRequest="30" StrokeThickness="0" StrokeShape="RoundRectangle 15" BackgroundColor="White">
@@ -301,17 +302,18 @@
                                 </VerticalStackLayout>
                             </Border>
 
-                            <!-- Swell-a: altuera, norabidea eta periodoa -->
+                            <!-- Olatu luzea: altuera, norabidea eta periodoa -->
                             <Border Grid.Column="1" Style="{StaticResource DatuTxartela}">
                                 <VerticalStackLayout Spacing="8">
                                     <Label Text="OLATU LUZEA" Style="{StaticResource DatuIzenburua}" />
-                                    <!-- Swell-aren altuera, kolorezko pilulan -->
-                                    <Border x:Name="brdSwell" Style="{StaticResource BalioPilula}">
-                                        <Label x:Name="lblSwell" Text="-" Style="{StaticResource BalioHandia}" />
+                                    <!-- Olatu luzearen altuera, kolorezko pilulan -->
+                                    <Border x:Name="brdOlatuLuze" Style="{StaticResource BalioPilula}">
+                                        <Label x:Name="lblOlatuLuze" Text="-" Style="{StaticResource BalioHandia}" />
                                     </Border>
+                                    <!-- Norabidearen gezia eta testua ondoz ondo -->
                                     <HorizontalStackLayout Spacing="6">
-                                        <Label x:Name="lblSwellGezia" Text="↓" FontSize="18" FontAttributes="Bold" VerticalOptions="Center" TextColor="{StaticResource HeroErdia}" />
-                                        <Label x:Name="lblSwellXehetasuna" Text="-" Style="{StaticResource BalioIzena}" VerticalOptions="Center" />
+                                        <Label x:Name="lblOlatuLuzeGezia" Text="↓" FontSize="18" FontAttributes="Bold" VerticalOptions="Center" TextColor="{StaticResource HeroErdia}" />
+                                        <Label x:Name="lblOlatuLuzeXehetasuna" Text="-" Style="{StaticResource BalioIzena}" VerticalOptions="Center" />
                                     </HorizontalStackLayout>
                                 </VerticalStackLayout>
                             </Border>
@@ -324,6 +326,7 @@
                                     <Border x:Name="brdHaizea" Style="{StaticResource BalioPilula}">
                                         <Label x:Name="lblHaizea" Text="-" Style="{StaticResource BalioHandia}" />
                                     </Border>
+                                    <!-- Norabidearen gezia eta testua ondoz ondo -->
                                     <HorizontalStackLayout Spacing="6">
                                         <Label x:Name="lblHaizeGezia" Text="↓" FontSize="18" FontAttributes="Bold" VerticalOptions="Center" TextColor="{StaticResource HeroErdia}" />
                                         <Label x:Name="lblHaizeXehetasuna" Text="-" Style="{StaticResource BalioIzena}" VerticalOptions="Center" />
@@ -348,6 +351,7 @@
                             <Border Grid.Column="4" Style="{StaticResource DatuTxartela}">
                                 <VerticalStackLayout Spacing="6">
                                     <Label Text="EGURALDIA" Style="{StaticResource DatuIzenburua}" />
+                                    <!-- Ikonoa eta tenperatura ondoz ondo -->
                                     <HorizontalStackLayout Spacing="8">
                                         <Label x:Name="lblIkonoa" Text="☁️" FontSize="30" VerticalOptions="Center" />
                                         <!-- Tenperatura, kolorezko pilulan -->
@@ -362,17 +366,17 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- ========================================== -->
-                <!-- ORDUZ ORDUKO IRAGARPENA (Taula)            -->
-                <!-- ========================================== -->
+                <!-- ORDUZ ORDUKO IRAGARPENA (Taula) -->
                 <!-- Orduz orduko taularen txartela -->
                 <Border Style="{StaticResource Txartela}">
+                    <!-- Taularen edukia: izenburua eta taula -->
                     <VerticalStackLayout Spacing="12">
                         <VerticalStackLayout Spacing="2">
                             <Label Text="Orduz orduko iragarpena" Style="{StaticResource AtalIzenburua}" />
                             <Label Text="Sakatu ordu bat xehetasuna ikusteko · korritu eskuinera hurrengo egunetarako" Style="{StaticResource AtalAzpititulua}" />
                         </VerticalStackLayout>
 
+                        <!-- Bi zutabe: ezkerrean errenkaden izenak (finkoak), eskuinean orduak (korritzen dira) -->
                         <Grid x:Name="gridTaula" ColumnDefinitions="110,*">
                             <!-- Errenkaden izenak (gelaxken altuera berarekin lerrokatuta) -->
                             <VerticalStackLayout Grid.Column="0" Spacing="1" Padding="0,2">
@@ -443,10 +447,10 @@
                                                 <Label Text="↓" Style="{StaticResource Gelaxka}" Rotation="{Binding OlatuGeziaBiraketa}" FontSize="16" TextColor="{StaticResource HeroErdia}" />
                                                 <!-- Olatuaren periodoa, kolorearekin -->
                                                 <Label Text="{Binding PeriodoTestua}" Style="{StaticResource Gelaxka}" BackgroundColor="{Binding PeriodoKolorea}" />
-                                                <!-- Swell-aren altuera, kolorearekin -->
-                                                <Label Text="{Binding SwellTestua}" Style="{StaticResource Gelaxka}" BackgroundColor="{Binding SwellKolorea}" TextColor="{Binding SwellTestuKolorea}" />
-                                                <!-- Swell-aren periodoa, kolorearekin -->
-                                                <Label Text="{Binding SwellPeriodoTestua}" Style="{StaticResource Gelaxka}" BackgroundColor="{Binding SwellPeriodoKolorea}" />
+                                                <!-- Olatu luzearen altuera, kolorearekin -->
+                                                <Label Text="{Binding OlatuLuzeTestua}" Style="{StaticResource Gelaxka}" BackgroundColor="{Binding OlatuLuzeKolorea}" TextColor="{Binding OlatuLuzeTestuKolorea}" />
+                                                <!-- Olatu luzearen periodoa, kolorearekin -->
+                                                <Label Text="{Binding OlatuLuzePeriodoTestua}" Style="{StaticResource Gelaxka}" BackgroundColor="{Binding OlatuLuzePeriodoKolorea}" />
                                                 <!-- Haizearen abiadura, kolorearekin -->
                                                 <Label Text="{Binding HaizeTestua}" Style="{StaticResource Gelaxka}" BackgroundColor="{Binding HaizeKolorea}" TextColor="{Binding HaizeTestuKolorea}" FontAttributes="Bold" />
                                                 <!-- Haize-boladak, kolorearekin -->
@@ -466,11 +470,10 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- ========================================== -->
-                <!-- GRAFIKOA (Canvas: olatuak eta marea)       -->
-                <!-- ========================================== -->
+                <!-- GRAFIKOA (Canvas: olatuak eta marea) -->
                 <!-- Grafikoaren txartela -->
                 <Border Style="{StaticResource Txartela}">
+                    <!-- Grafikoaren izenburua eta oihala -->
                     <VerticalStackLayout Spacing="10">
                         <VerticalStackLayout Spacing="2">
                             <Label Text="Olatuak, olatu luzea eta marea" Style="{StaticResource AtalIzenburua}" />
@@ -487,11 +490,10 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- ========================================== -->
-                <!-- DATOZEN EGUNETAKO MAREAK                   -->
-                <!-- ========================================== -->
+                <!-- DATOZEN EGUNETAKO MAREAK -->
                 <!-- Mareen txartela -->
                 <Border Style="{StaticResource Txartela}">
+                    <!-- Mareen txartelaren edukia -->
                     <VerticalStackLayout Spacing="12">
                         <Label Text="Datozen egunetako mareak" Style="{StaticResource AtalIzenburua}" />
                         <!-- Mareen daturik ez dagoenean erakusten den testua -->
@@ -531,6 +533,7 @@
                                             <VerticalStackLayout Spacing="6" Padding="14,10" BindableLayout.ItemsSource="{Binding Gertaerak}">
                                                 <BindableLayout.ItemTemplate>
                                                     <DataTemplate x:DataType="modeloak:MareaGertaera">
+                                                        <!-- Gertaera bakoitza hiru zutabetan: ikonoa, ordua eta altuera -->
                                                         <Grid ColumnDefinitions="20,52,*" ColumnSpacing="6">
                                                             <Label Grid.Column="0" Text="{Binding Ikonoa}" TextColor="{Binding Kolorea}" FontSize="14" VerticalOptions="Center" />
                                                             <Label Grid.Column="1" Text="{Binding OrduTestua}" FontAttributes="Bold" FontSize="14" TextColor="{StaticResource TestuIluna}" VerticalOptions="Center" />
@@ -555,9 +558,7 @@
             </VerticalStackLayout>
         </ScrollView>
 
-        <!-- ========================================== -->
-        <!-- MODALA: BILAKETAREN EMAITZAK (Overlay)     -->
-        <!-- ========================================== -->
+        <!-- MODALA: BILAKETAREN EMAITZAK (Overlay) -->
         <Grid x:Name="vistaEmaitzak"
               Grid.ColumnSpan="2"
               ZIndex="2"
@@ -570,6 +571,7 @@
                     Padding="20"
                     VerticalOptions="Center"
                     HorizontalOptions="Fill">
+                <!-- Modalaren edukia: izenburua, emaitzen zerrenda eta utzi botoia -->
                 <VerticalStackLayout Spacing="12">
                     <VerticalStackLayout Spacing="2">
                         <Label Text="Aukeratu lekua"

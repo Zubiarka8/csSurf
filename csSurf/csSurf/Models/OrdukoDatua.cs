@@ -3,19 +3,12 @@ using csSurf.Laguntzaileak;
 
 namespace csSurf.Models;
 
-/*
- * OrdukoDatua klasea
- * ---------------------------------------------------------------
- * Iragarpeneko ordu bakar baten datu guztiak biltzen ditu: itsasoa
- * (olatua, swell-a, periodoa, marea) eta eguraldia (haizea, tenperatura,
- * prezipitazioa eta eguraldi-kodea).
- *
- * Itsasoko datuak nullable dira (double?), WebAPIak lehorreko lekuetan edo
- * kostatik oso gertu balio hutsak (null) itzul ditzakeelako.
- *
- * Gainerako propietateak kalkulatuak dira: testu formateatuak, koloreak,
- * gezien biraketa eta eguraldi-ikonoak, XAML-etik zuzenean lotzeko.
- */
+/// <summary>
+/// Iragarpeneko ordu bakar baten datuak: itsasoa (olatua, olatu luzea, periodoa, marea) eta
+/// eguraldia (haizea, tenperatura, prezipitazioa, eguraldi-kodea).
+/// Itsasoko datuak nullable dira, APIak ez baitu daturik ematen lehorreko lekuetan.
+/// Gainerako propietateak kalkulatuak dira (testuak, koloreak, ikonoak) eta XAML-etik zuzenean lotzen dira.
+/// </summary>
 public class OrdukoDatua
 {
     /// <summary>
@@ -32,10 +25,6 @@ public class OrdukoDatua
     /// Asteko egunen izen osoak euskaraz (igandetik hasita, DayOfWeek-en ordena).
     /// </summary>
     public static readonly string[] EgunOsoak = { "Igandea", "Astelehena", "Asteartea", "Asteazkena", "Osteguna", "Ostirala", "Larunbata" };
-
-    // ==========================================
-    // WEBAPI-TIK DATOZEN DATUAK
-    // ==========================================
 
     /// <summary>
     /// Datuari dagokion ordua (lekuaren ordu lokalean).
@@ -58,19 +47,19 @@ public class OrdukoDatua
     public double? OlatuPeriodoa { get; set; }
 
     /// <summary>
-    /// Swell-aren (hondoko olatuaren) altuera metrotan.
+    /// Olatu luzearen (hondoko olatuaren) altuera metrotan.
     /// </summary>
-    public double? SwellAltuera { get; set; }
+    public double? OlatuLuzeAltuera { get; set; }
 
     /// <summary>
-    /// Swell-a datorren norabidea graduetan.
+    /// Olatu luzea datorren norabidea graduetan.
     /// </summary>
-    public double? SwellNorabidea { get; set; }
+    public double? OlatuLuzeNorabidea { get; set; }
 
     /// <summary>
-    /// Swell-aren periodoa segundotan.
+    /// Olatu luzearen periodoa segundotan.
     /// </summary>
-    public double? SwellPeriodoa { get; set; }
+    public double? OlatuLuzePeriodoa { get; set; }
 
     /// <summary>
     /// Itsasoaren maila metrotan batez besteko mailarekiko (mareak barne).
@@ -112,10 +101,6 @@ public class OrdukoDatua
     /// </summary>
     public bool EgunBerria { get; set; }
 
-    // ==========================================
-    // TESTU FORMATEATUAK
-    // ==========================================
-
     /// <summary>
     /// Ordua "14h" formatuan.
     /// </summary>
@@ -147,14 +132,14 @@ public class OrdukoDatua
     public string PeriodoTestua => Formatu(OlatuPeriodoa, "0");
 
     /// <summary>
-    /// Swell-aren altuera testu gisa.
+    /// Olatu luzearen altuera testu gisa.
     /// </summary>
-    public string SwellTestua => Formatu(SwellAltuera, "0.0");
+    public string OlatuLuzeTestua => Formatu(OlatuLuzeAltuera, "0.0");
 
     /// <summary>
-    /// Swell-aren periodoa testu gisa.
+    /// Olatu luzearen periodoa testu gisa.
     /// </summary>
-    public string SwellPeriodoTestua => Formatu(SwellPeriodoa, "0");
+    public string OlatuLuzePeriodoTestua => Formatu(OlatuLuzePeriodoa, "0");
 
     /// <summary>
     /// Haizearen abiadura testu gisa.
@@ -186,10 +171,6 @@ public class OrdukoDatua
     /// </summary>
     public string HaizeNorabideIzena => NorabideIzena(HaizeNorabidea);
 
-    // ==========================================
-    // KOLOREAK (balioez gain koloreekin erakusteko)
-    // ==========================================
-
     /// <summary>
     /// Olatuaren altuerari dagokion atzealde-kolorea.
     /// </summary>
@@ -201,14 +182,14 @@ public class OrdukoDatua
     public Color OlatuTestuKolorea => KoloreEskala.TestuKolorea(OlatuKolorea);
 
     /// <summary>
-    /// Swell-aren altuerari dagokion atzealde-kolorea.
+    /// Olatu luzearen altuerari dagokion atzealde-kolorea.
     /// </summary>
-    public Color SwellKolorea => KoloreEskala.OlatuKolorea(SwellAltuera);
+    public Color OlatuLuzeKolorea => KoloreEskala.OlatuKolorea(OlatuLuzeAltuera);
 
     /// <summary>
-    /// Swell-aren gelaxkako testuaren kolorea.
+    /// Olatu luzearen gelaxkako testuaren kolorea.
     /// </summary>
-    public Color SwellTestuKolorea => KoloreEskala.TestuKolorea(SwellKolorea);
+    public Color OlatuLuzeTestuKolorea => KoloreEskala.TestuKolorea(OlatuLuzeKolorea);
 
     /// <summary>
     /// Olatuaren periodoari dagokion atzealde-kolorea.
@@ -216,9 +197,9 @@ public class OrdukoDatua
     public Color PeriodoKolorea => KoloreEskala.PeriodoKolorea(OlatuPeriodoa);
 
     /// <summary>
-    /// Swell-aren periodoari dagokion atzealde-kolorea.
+    /// Olatu luzearen periodoari dagokion atzealde-kolorea.
     /// </summary>
-    public Color SwellPeriodoKolorea => KoloreEskala.PeriodoKolorea(SwellPeriodoa);
+    public Color OlatuLuzePeriodoKolorea => KoloreEskala.PeriodoKolorea(OlatuLuzePeriodoa);
 
     /// <summary>
     /// Haizearen abiadurari dagokion atzealde-kolorea.
@@ -245,10 +226,6 @@ public class OrdukoDatua
     /// </summary>
     public Color TenperaturaKolorea => KoloreEskala.TenperaturaKolorea(Tenperatura);
 
-    // ==========================================
-    // GEZIAK (norabideak)
-    // ==========================================
-
     /// <summary>
     /// Olatuaren gezia biratzeko angelua. "↓" geziak iparraldetik datorrela
     /// adierazten du; norabidearen graduak biratuz nora doan erakusten da.
@@ -259,10 +236,6 @@ public class OrdukoDatua
     /// Haizearen gezia biratzeko angelua (olatuarenaren irizpide bera).
     /// </summary>
     public double HaizeGeziaBiraketa => HaizeNorabidea;
-
-    // ==========================================
-    // EGURALDI-IKONOAK
-    // ==========================================
 
     /// <summary>
     /// Haizea indartsua den ala ez (ikono gehigarria erakusteko).
@@ -302,6 +275,7 @@ public class OrdukoDatua
     {
         get
         {
+            // WMO eguraldi-kodea euskarazko testu bihurtzen du (taldeka: 51-67 euria, 71-77 elurra...)
             string deskribapena = EguraldiKodea switch
             {
                 0 => "Oskarbi",
@@ -319,10 +293,6 @@ public class OrdukoDatua
             return Haizetsua ? deskribapena + " eta haizetsu" : deskribapena;
         }
     }
-
-    // ==========================================
-    // LAGUNTZAILE ESTATIKOAK
-    // ==========================================
 
     /// <summary>
     /// Graduak iparrorratzeko 8 norabideetako izen labur bihurtzen ditu

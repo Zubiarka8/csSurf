@@ -1,14 +1,10 @@
 namespace csSurf.Laguntzaileak;
 
-/*
- * KoloreEskala klasea
- * ---------------------------------------------------------------
- * Iragarpeneko parametroak (olatuaren altuera, periodoa, haizea...)
- * balioez gain koloreekin ere erakusteko eskala estatikoak biltzen ditu.
- * Taulako gelaxkek eta Canvas grafikoak klase hau bera erabiltzen dute,
- * aplikazio osoan kolore-irizpide bera izan dadin.
- * Ez du egoera-aldagairik: metodo estatikoak bakarrik ditu.
- */
+/// <summary>
+/// Parametroak (olatuaren altuera, periodoa, haizea...) balioez gain koloreekin erakusteko eskalak.
+/// Taulak eta grafikoak eskala berak erabiltzen dituzte, kolore-irizpidea berdina izan dadin.
+/// Metodo estatikoak bakarrik ditu.
+/// </summary>
 public static class KoloreEskala
 {
     /// <summary>
@@ -16,12 +12,8 @@ public static class KoloreEskala
     /// </summary>
     public static readonly Color DaturikEz = Color.FromArgb("#E9ECEF");
 
-    // ==========================================
-    // PARAMETROEN KOLORE-ESKALAK
-    // ==========================================
-
     /// <summary>
-    /// Olatuaren (edo swell-aren) altueraren arabera kolore bat itzultzen du:
+    /// Olatuaren (edo olatu luzearen) altueraren arabera kolore bat itzultzen du:
     /// urdin argitik (olatu txikiak) more ilunera (olatu handiak).
     /// </summary>
     /// <param name="metroak">Olatuaren altuera metrotan (null daturik ez badago).</param>
@@ -83,10 +75,6 @@ public static class KoloreEskala
         < 27 => Color.FromArgb("#FFE8CC"),
         _ => Color.FromArgb("#FFC9C9")
     };
-
-    // ==========================================
-    // TESTUAREN KONTRASTEA
-    // ==========================================
 
     /// <summary>
     /// Atzealdeko kolorearen argitasuna kalkulatu eta gainean irakurgarri

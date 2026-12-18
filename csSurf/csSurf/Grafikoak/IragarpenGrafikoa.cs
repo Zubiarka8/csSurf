@@ -3,27 +3,15 @@ using csSurf.Models;
 
 namespace csSurf.Grafikoak;
 
-/*
- * IragarpenGrafikoa klasea
- * ---------------------------------------------------------------
- * GraphicsView baten gainean (Canvas) iragarpenaren grafikoa marrazten du:
- *  - Egun bakoitzeko banda (txandakatuta, atzealde leunarekin) eta izena.
- *  - Olatuaren altuera: kurba leuna eta azpian degradatu urdina (ezkerreko ardatza, m).
- *  - Swell-aren altuera: lerro urdin iluna (ezkerreko ardatza, m).
- *  - Itsas maila / marea: lerro berde etena (eskuineko ardatza, m).
- *  - Itsasgora (▲) eta itsasbehera (▼) markatzaileak, orduarekin pilula batean.
- *  - "Orain" lerro gorria eta hautatutako orduaren lerro laranja (balioarekin).
- *
- * Egoera-aldagaiak:
- *  - Datuak / Mareak: marraztu beharreko iragarpena.
- *  - OraingoIndizea / HautatutakoIndizea: lerro bertikalen posizioak.
- *  - _azkenArea: azken marrazketako grafiko-eremua, ukipen bat ordu
- *    bihurtzeko (IndizeaPosiziotik metodoan).
- */
+/// <summary>
+/// GraphicsView-aren gainean Canvas bidez iragarpenaren grafikoa marrazten du: egun-bandak,
+/// olatuaren kurba (ezkerreko ardatza, m), olatu luzearen lerroa, itsas maila (eskuineko ardatza, m),
+/// itsasgora/itsasbehera markatzaileak eta "orain" eta hautatutako orduaren lerro bertikalak.
+/// </summary>
 public class IragarpenGrafikoa : IDrawable
 {
     private static readonly Color OlatuKolorea = Color.FromArgb("#1C9AD6");
-    private static readonly Color SwellKolorea = Color.FromArgb("#0B3C5D");
+    private static readonly Color OlatuLuzeKolorea = Color.FromArgb("#0B3C5D");
     private static readonly Color MareaKolorea = Color.FromArgb("#2A9D8F");
     private static readonly Color OrainKolorea = Color.FromArgb("#E63946");
     private static readonly Color HautapenKolorea = Color.FromArgb("#F59E0B");
@@ -53,10 +41,6 @@ public class IragarpenGrafikoa : IDrawable
     /// </summary>
     public int HautatutakoIndizea { get; set; } = -1;
 
-    // ==========================================
-    // MARRAZKETA NAGUSIA
-    // ==========================================
-
     /// <summary>
     /// GraphicsView-k birmarraztu behar duen bakoitzean deitzen den metodoa.
     /// Grafikoaren atal guztiak ordenan marrazten ditu (atzetik aurrera).
@@ -69,6 +53,7 @@ public class IragarpenGrafikoa : IDrawable
         canvas.FillColor = Colors.White;
         canvas.FillRectangle(dirtyRect);
 
+        // Bi ordu baino gutxirekin ezin da kurbarik marraztu: mezua erakutsi eta atera
         if (Datuak.Count < 2)
         {
             canvas.FontColor = TestuKolorea;
@@ -82,26 +67,24 @@ public class IragarpenGrafikoa : IDrawable
         _azkenArea = area;
 
         // Eskalak kalkulatu
-        double olatuMax = Datuak.Max(d => Math.Max(d.OlatuAltuera ?? 0, d.SwellAltuera ?? 0));
+        double olatuMax = Datuak.Max(d => Math.Max(d.OlatuAltuera ?? 0, d.OlatuLuzeAltuera ?? 0));
         olatuMax = Math.Max(1, Math.Ceiling(olatuMax * 2) / 2 + 0.5);
 
         var mailak = Datuak.Where(d => d.ItsasMaila.HasValue).Select(d => d.ItsasMaila!.Value).ToList();
         bool mareaDago = mailak.Count > 1;
         double mareaMin = mareaDago ? mailak.Min() : 0;
         double mareaMax = mareaDago ? mailak.Max() : 1;
+        // Maila guztiak berdinak badira, tarte txiki bat ezarri zatiketa zeroz ez egiteko
         if (mareaMax - mareaMin < 0.1) mareaMax = mareaMin + 0.1;
 
         MarraztuEgunak(canvas, area);
         MarraztuSareta(canvas, area, olatuMax, mareaDago, mareaMin, mareaMax);
         MarraztuOlatuak(canvas, area, olatuMax);
+        // Marea-daturik ez badago (lehorreko lekuak), marea ez da marrazten
         if (mareaDago) MarraztuMarea(canvas, area, mareaMin, mareaMax);
         MarraztuLerroBertikalak(canvas, area, olatuMax);
         MarraztuLegenda(canvas, dirtyRect, mareaDago);
     }
-
-    // ==========================================
-    // KOORDENATU-BIHURKETAK
-    // ==========================================
 
     /// <summary>
     /// Ordu-indize bat (zatikiarekin) X koordenatu bihurtzen du.
@@ -149,16 +132,14 @@ public class IragarpenGrafikoa : IDrawable
     /// <returns>Orduaren indizea, edo -1 grafikotik kanpo badago.</returns>
     public int IndizeaPosiziotik(float x)
     {
+        // Daturik edo azken marrazketarik ez badago, ez dago zer hautatu
         if (Datuak.Count < 2 || _azkenArea.Width <= 0) return -1;
+        // Grafikoaren eremutik kanpo ukitu bada, ez da ordurik hautatzen (5 px-eko tartea ukitzea errazteko)
         if (x < _azkenArea.Left - 5 || x > _azkenArea.Right + 5) return -1;
 
         double proportzioa = (x - _azkenArea.Left) / _azkenArea.Width;
         return Math.Clamp((int)Math.Round(proportzioa * (Datuak.Count - 1)), 0, Datuak.Count - 1);
     }
-
-    // ==========================================
-    // LAGUNTZAILEAK (KURBA LEUNAK ETA PILULAK)
-    // ==========================================
 
     /// <summary>
     /// Puntu-zerrenda bat kurba leun bihurtzen du (Catmull-Rom kurbak Bezier
@@ -169,11 +150,14 @@ public class IragarpenGrafikoa : IDrawable
     /// <param name="hasieratu">True bada, lehen puntura MoveTo egiten da; bestela LineTo.</param>
     private static void GehituKurbaLeuna(PathF bidea, IReadOnlyList<PointF> puntuak, bool hasieratu)
     {
+        // Punturik ez badago, ez dago ezer marrazterik
         if (puntuak.Count == 0) return;
 
+        // Bidea hasi behar bada, lehen puntuan jarri; bestela lehengo bideari lotu
         if (hasieratu) bidea.MoveTo(puntuak[0]);
         else bidea.LineTo(puntuak[0]);
 
+        // Puntu bikote bakoitzeko kurba bat, ondoko puntuak kontuan hartuta leuna izan dadin
         for (int i = 0; i < puntuak.Count - 1; i++)
         {
             // Aurreko eta hurrengo puntuak erabili kurbaren norabidea kalkulatzeko
@@ -207,10 +191,6 @@ public class IragarpenGrafikoa : IDrawable
         canvas.DrawString(testua, erdiaX - zabalera / 2, y, zabalera, 18, HorizontalAlignment.Center, VerticalAlignment.Center);
     }
 
-    // ==========================================
-    // ATALAK MARRAZTU
-    // ==========================================
-
     /// <summary>
     /// Egun bakoitzeko banda (txandakatuta) eta beheko egun-izenak marrazten ditu.
     /// </summary>
@@ -220,10 +200,12 @@ public class IragarpenGrafikoa : IDrawable
     {
         // Egun bakoitzaren hasierako indizeak bildu
         var hasierak = new List<int>();
+        // Egun bakoitzaren lehen orduaren indizea bildu (lehena eta gauerdiak)
         for (int i = 0; i < Datuak.Count; i++)
             if (i == 0 || Datuak[i].Ordua.Hour == 0) hasierak.Add(i);
 
         canvas.FontSize = 11;
+        // Egun bakoitzeko banda bat: bere hasieratik hurrengoaren hasierara
         for (int k = 0; k < hasierak.Count; k++)
         {
             int hasiera = hasierak[k];
@@ -261,6 +243,7 @@ public class IragarpenGrafikoa : IDrawable
 
         // Ezkerreko ardatza: olatuak, 0.5 m-ko tarteka
         canvas.FontColor = TestuKolorea;
+        // Lerro bat 0,5 m bakoitzeko
         for (double m = 0; m <= olatuMax + 0.001; m += 0.5)
         {
             float y = YOlatu(area, m, olatuMax);
@@ -277,6 +260,7 @@ public class IragarpenGrafikoa : IDrawable
         if (mareaDago)
         {
             canvas.FontColor = MareaKolorea;
+            // Marea-ardatzean hiru balio: gutxiena, erdikoa eta gehiena
             foreach (double maila in new[] { mareaMin, (mareaMin + mareaMax) / 2, mareaMax })
             {
                 float y = YMarea(area, maila, mareaMin, mareaMax);
@@ -286,7 +270,7 @@ public class IragarpenGrafikoa : IDrawable
     }
 
     /// <summary>
-    /// Olatuaren altuera (kurba leuna eta azpiko degradatua) eta swell-a (lerroa) marrazten ditu.
+    /// Olatuaren altuera (kurba leuna eta azpiko degradatua) eta olatu luzea (lerroa) marrazten ditu.
     /// </summary>
     /// <param name="canvas">Marrazteko oihala.</param>
     /// <param name="area">Grafiko-eremua.</param>
@@ -322,16 +306,18 @@ public class IragarpenGrafikoa : IDrawable
         canvas.StrokeLineJoin = LineJoin.Round;
         canvas.DrawPath(ertza);
 
-        // Swell-aren lerroa (daturik gabeko orduetan lerroa eten)
-        canvas.StrokeColor = SwellKolorea;
+        // Olatu luzearen lerroa (daturik gabeko orduetan lerroa eten)
+        canvas.StrokeColor = OlatuLuzeKolorea;
         canvas.StrokeSize = 2;
         canvas.StrokeDashPattern = null;
-        var swell = new PathF();
+        var olatuLuze = new PathF();
         var zatia = new List<PointF>();
         bool lehena = true;
+        // Orduz ordu zeharkatu; amaieran ordu bat gehiago begiratzen da azken zatia ixteko
         for (int i = 0; i <= Datuak.Count; i++)
         {
-            double? s = i < Datuak.Count ? Datuak[i].SwellAltuera : null;
+            double? s = i < Datuak.Count ? Datuak[i].OlatuLuzeAltuera : null;
+            // Balioa badago, zati jarraituari gehitu
             if (s is double balioa)
             {
                 zatia.Add(new PointF(X(area, i), YOlatu(area, balioa, olatuMax)));
@@ -340,12 +326,13 @@ public class IragarpenGrafikoa : IDrawable
             // Zati bat amaitu da: kurba leun gisa gehitu
             if (zatia.Count > 1)
             {
-                GehituKurbaLeuna(swell, zatia, true);
+                GehituKurbaLeuna(olatuLuze, zatia, true);
                 lehena = false;
             }
             zatia.Clear();
         }
-        if (!lehena) canvas.DrawPath(swell);
+        // Olatu luzearen daturik izan bada, lerroa marraztu
+        if (!lehena) canvas.DrawPath(olatuLuze);
     }
 
     /// <summary>
@@ -363,14 +350,17 @@ public class IragarpenGrafikoa : IDrawable
         canvas.StrokeDashPattern = new float[] { 6, 4 };
         var kurba = new PathF();
         var zatia = new List<PointF>();
+        // Orduz ordu zeharkatu; amaieran ordu bat gehiago begiratzen da azken zatia ixteko
         for (int i = 0; i <= Datuak.Count; i++)
         {
             double? m = i < Datuak.Count ? Datuak[i].ItsasMaila : null;
+            // Balioa badago, zati jarraituari gehitu
             if (m is double maila)
             {
                 zatia.Add(new PointF(X(area, i), YMarea(area, maila, min, max)));
                 continue;
             }
+            // Daturik ez dagoen tartea iritsi da: zatia kurba bihurtu (puntu bakarra ez da marrazten)
             if (zatia.Count > 1) GehituKurbaLeuna(kurba, zatia, true);
             zatia.Clear();
         }
@@ -381,6 +371,7 @@ public class IragarpenGrafikoa : IDrawable
         foreach (var marea in Mareak)
         {
             double indizea = IndizeaDatatik(marea.Ordua);
+            // Grafikoaren denbora-tartetik kanpoko mareak ez dira marrazten
             if (indizea < 0 || indizea > Datuak.Count - 1) continue;
 
             float x = X(area, indizea);
@@ -425,6 +416,7 @@ public class IragarpenGrafikoa : IDrawable
             canvas.StrokeSize = 2;
             canvas.DrawLine(x, area.Top, x, area.Bottom);
 
+            // Olatuaren altuerarik badago, puntua kurban jarri
             if (datua.OlatuAltuera is double h)
             {
                 float y = YOlatu(area, h, olatuMax);
@@ -454,9 +446,9 @@ public class IragarpenGrafikoa : IDrawable
         canvas.FillRoundedRectangle(x, y + 1, 14, 10, 3);
         canvas.DrawString("Olatua", x + 20, y, 60, 12, HorizontalAlignment.Left, VerticalAlignment.Center);
 
-        // Swell-a: lerro jarraitua
+        // Olatu luzea: lerro jarraitua
         x += 84;
-        canvas.StrokeColor = SwellKolorea;
+        canvas.StrokeColor = OlatuLuzeKolorea;
         canvas.StrokeSize = 2;
         canvas.DrawLine(x, y + 6, x + 16, y + 6);
         canvas.DrawString("Olatu luzea", x + 22, y, 60, 12, HorizontalAlignment.Left, VerticalAlignment.Center);

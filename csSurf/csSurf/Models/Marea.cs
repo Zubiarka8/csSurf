@@ -2,14 +2,10 @@ using System.Globalization;
 
 namespace csSurf.Models;
 
-/*
- * MareaGertaera klasea
- * ---------------------------------------------------------------
- * Itsasgora edo itsasbehera bakar bat adierazten du: noiz gertatzen den,
- * zein altueratan eta zein motatakoa den. Itsas mailaren orduz orduko
- * kurbaren maximo eta minimo lokaletatik kalkulatzen da (ez du WebAPIak
- * zuzenean ematen).
- */
+/// <summary>
+/// Itsasgora edo itsasbehera bakar bat: noiz gertatzen den, zein altueratan eta zein motatakoa den.
+/// Itsas mailaren orduz orduko kurbaren maximo eta minimo lokaletatik kalkulatzen da, APIak ez baitu ematen.
+/// </summary>
 public class MareaGertaera
 {
     /// <summary>
@@ -53,12 +49,10 @@ public class MareaGertaera
     public Color Kolorea => Gora ? Color.FromArgb("#1C7ED6") : Color.FromArgb("#B08968");
 }
 
-/*
- * EgunekoMarea klasea
- * ---------------------------------------------------------------
- * Egun bateko marea guztiak taldekatzen ditu, "Datozen egunetako mareak"
- * atalean egun bakoitzeko txartel bat erakusteko.
- */
+/// <summary>
+/// Egun bateko marea guztiak taldekatzen ditu, "Datozen egunetako mareak" atalean
+/// egun bakoitzeko txartel bat erakusteko.
+/// </summary>
 public class EgunekoMarea
 {
     /// <summary>

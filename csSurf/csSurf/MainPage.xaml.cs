@@ -9,45 +9,50 @@ using csSurf.Services;
 
 namespace csSurf;
 
-/*
- * MainPage klasea
- * ---------------------------------------------------------------
- * Aplikazioaren pantaila nagusia (Master-Detail egitura):
- *  - Ezkerrean: bilatzailea, "Nire kokapena" botoia eta gordetako lekuen
- *    zerrenda (defektuzkoa ⭐ ikonoarekin).
- *  - Eskuinean: hautatutako lekuaren uneko itsas egoera, orduz orduko taula
- *    koloreztatua, Canvas grafikoa eta datozen egunetako mareak.
- *  - Overlay modala: bilaketak emaitza bat baino gehiago dituenean.
- *
- * Egoera-aldagaiak:
- *  - _zerbitzua: WebAPI deiak eta cachea kudeatzen dituen zerbitzua.
- *  - listaKokapenak: gordetako lekuak (Preferences-en gordetzen dira).
- *  - listaEmaitzak: bilaketaren emaitzak (modalean erakusten dira).
- *  - _kokapenaHautatua: ezkerreko zerrendan hautatutako lekua.
- *  - _iragarpena: erakusten ari den iragarpena.
- *  - _grafikoa: GraphicsView-k erabiltzen duen marrazkia.
- *  - _kargatzen: WebAPIari galdetzen ari den ala ez (botoiak blokeatzeko).
- *  - _eskaeraZenbakia: eskaera zaharren erantzunak baztertzeko kontagailua.
- *  - _hasieratuta: OnAppearing behin bakarrik hasieratzeko.
- *  - _hautapenaAldatzen: kodetik hautapena aldatzean gertaerak ez errepikatzeko.
- */
+/// <summary>
+/// Aplikazioaren pantaila bakarra. Ezkerrean bilatzailea eta gordetako lekuak daude;
+/// eskuinean hautatutako lekuaren itsas egoera, orduko taula, grafikoa eta mareak.
+/// </summary>
 public partial class MainPage : ContentPage
 {
-    private const string PrefKokapenak = "kokapenak_eu"; // gako berria: gordetako lekuen testu zaharrak (gaztelaniaz) baztertzeko
+    /// <summary>Gordetako lekuen gakoa Preferences-en. "_eu" gehitu zaio gaztelaniazko gordetako datu zaharrak ez irakurtzeko.</summary>
+    private const string PrefKokapenak = "kokapenak_eu";
 
+    /// <summary>WebAPI deiak eta cachea kudeatzen ditu.</summary>
     private readonly EguraldiaService _zerbitzua = new();
+
+    /// <summary>Ezkerreko zerrendako lekuak. Aldatzean Preferences-en gordetzen dira.</summary>
     private readonly ObservableCollection<Kokapena> listaKokapenak = new();
+
+    /// <summary>Bilaketaren emaitzak, modalean aukeratzeko.</summary>
     private readonly ObservableCollection<Kokapena> listaEmaitzak = new();
+
+    /// <summary>GraphicsView-ak marrazten duen grafikoa.</summary>
     private readonly IragarpenGrafikoa _grafikoa = new();
 
+    /// <summary>Ezkerreko zerrendan hautatuta dagoen lekua.</summary>
     private Kokapena? _kokapenaHautatua;
+
+    /// <summary>Pantailan erakusten ari den iragarpena.</summary>
     private Iragarpena? _iragarpena;
+
+    /// <summary>WebAPIri galdetzen ari den bitartean true; botoiak blokeatzeko.</summary>
     private bool _kargatzen;
+
+    /// <summary>Eskaera bakoitzak zenbaki bat hartzen du; zaharkitutako erantzunak baztertzeko.</summary>
     private int _eskaeraZenbakia;
+
+    /// <summary>OnAppearing behin bakarrik exekutatzeko.</summary>
     private bool _hasieratuta;
+
+    /// <summary>Kodetik hautapena aldatzean, SelectionChanged-ek ezer ez egiteko.</summary>
     private bool _hautapenaAldatzen;
+
+    /// <summary>EgokituInterfazea behin gutxienez exekutatu den.</summary>
     private bool _diseinuaEzarrita;
-    private bool _estua;   // pantaila estua: alboko panela ezkutatzen da (telefonoa, tableta bertikala)
+
+    /// <summary>Pantaila estua da (&lt; 900 px): alboko panela gainjarrita erabiltzen da.</summary>
+    private bool _estua;
 
     /// <summary>
     /// Orria sortzen du, zerrendak eta grafikoa kontrolei lotuz.
@@ -72,6 +77,7 @@ public partial class MainPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
+        // Behin bakarrik hasieratu, orria berriz agertzean hautapena ez galtzeko
         if (_hasieratuta) return;
         _hasieratuta = true;
 
@@ -82,10 +88,6 @@ public partial class MainPage : ContentPage
         if (lehenetsia != null)
             cvKokapenak.SelectedItem = lehenetsia;
     }
-
-    // ==========================================
-    // LEKU GORDEAK (PREFERENCES)
-    // ==========================================
 
     /// <summary>
     /// Gailuan gordetako lekuen zerrenda kargatzen du (lehen aldian Zarautz jartzen da hasierako kokapen gisa).
@@ -98,6 +100,7 @@ public partial class MainPage : ContentPage
         try
         {
             string json = Preferences.Default.Get(PrefKokapenak, string.Empty);
+            // Gordetako daturik badago, irakurri
             if (!string.IsNullOrEmpty(json))
                 gordeak = JsonSerializer.Deserialize<List<Kokapena>>(json);
         }
@@ -117,6 +120,7 @@ public partial class MainPage : ContentPage
         if (gordeak.Count > 0 && !gordeak.Any(k => k.Lehenetsia))
             gordeak[0].Lehenetsia = true;
 
+        // Gordetako lekuak zerrendara pasa
         foreach (var k in gordeak)
             listaKokapenak.Add(k);
 
@@ -132,13 +136,10 @@ public partial class MainPage : ContentPage
     }
 
     /// <summary>
-    /// Leku bat zerrendara gehitzen du (ez badago lehendik) eta hautatzen du,
-    /// bere iragarpena kargatzeko. Aurreko lekuak zerrendan gordeta geratzen dira.
+    /// Koordenatu soilak dituen lekuari bere izen erreala jartzen dio. Botoiak blokeatuta
+    /// daude itxaroten den bitartean.
     /// </summary>
-    /// <param name="berria">Gehitu edo hautatu beharreko lekua.</param>
-    /// <summary>
-    /// Koordenatuen lekuaren benetako izena jartzen du (botoiak blokeatuta bitartean).
-    /// </summary>
+    /// <param name="kokapena">Izena jarri behar zaion lekua.</param>
     private async Task IzenaEzarriAsync(Kokapena kokapena)
     {
         EzarriKargatzen(true);
@@ -146,18 +147,25 @@ public partial class MainPage : ContentPage
         finally { EzarriKargatzen(false); }
     }
 
+    /// <summary>
+    /// Lekua zerrendara gehitzen du (koordenatu berdinekoa ez badago) eta hautatzen du.
+    /// Aurreko lekuak zerrendan geratzen dira.
+    /// </summary>
+    /// <param name="berria">Gehitu edo hautatu beharreko lekua.</param>
     private async Task GehituEtaHautatuAsync(Kokapena berria)
     {
         // Koordenatu berdinak dituen lekurik badago, hori berrerabili
         var lehendik = listaKokapenak.FirstOrDefault(k => k.Gakoa == berria.Gakoa);
         var helburua = lehendik ?? berria;
 
+        // Leku berria bada, zerrendara gehitu eta gorde
         if (lehendik == null)
         {
             listaKokapenak.Add(berria);
             GordeKokapenak();
         }
 
+        // Lekua hautatuta badago, SelectionChanged ez da jaurtiko: iragarpena zuzenean kargatu
         if (ReferenceEquals(cvKokapenak.SelectedItem, helburua))
         {
             // Dagoeneko hautatuta: SelectionChanged ez da jaurtiko, beraz zuzenean kargatu
@@ -169,10 +177,6 @@ public partial class MainPage : ContentPage
         }
         cvKokapenak.ScrollTo(helburua, position: ScrollToPosition.MakeVisible, animate: true);
     }
-
-    // ==========================================
-    // BOTOIEN EGOERA
-    // ==========================================
 
     /// <summary>
     /// Botoiak gaitu edo desgaitzen ditu hautapenaren eta kargaren arabera,
@@ -189,6 +193,7 @@ public partial class MainPage : ContentPage
         // Gutxienez leku bat geratu behar da zerrendan
         btnEzabatu.IsEnabled = hautatuta && !_kargatzen && listaKokapenak.Count > 1;
 
+        // Desgaituta dauden botoiak gardenago ikusi
         foreach (var botoia in new[] { btnBilatu, btnNireKokapena, btnEguneratu, btnLehenetsi, btnEzabatu })
             botoia.Opacity = botoia.IsEnabled ? 1.0 : 0.5;
     }
@@ -204,10 +209,6 @@ public partial class MainPage : ContentPage
         actKargatzen.IsRunning = kargatzen;
         EguneratuBotoienEgoera();
     }
-
-    // ==========================================
-    // IRAGARPENA KARGATU ETA ERAKUTSI
-    // ==========================================
 
     /// <summary>
     /// Leku baten iragarpena zerbitzutik (cachetik edo WebAPItik) lortu eta
@@ -236,12 +237,14 @@ public partial class MainPage : ContentPage
         }
         catch (Exception ex)
         {
+            // Konexiorik gabe edo APIak huts eginda: erabiltzaileari abisatu. Eskaera zaharra bada, ez ezer erakutsi
             if (eskaera != _eskaeraZenbakia) return;
             lblIturria.Text = "Ezin izan dira datuak lortu.";
             await DisplayAlert("Errorea", $"Ezin izan da iragarpena lortu. Egiaztatu Interneteko konexioa.\n\n{ex.Message}", "Ados");
         }
         finally
         {
+            // Eskaera berriagorik ez bada, botoiak berriz gaitu; bestela hark amaituko du
             if (eskaera == _eskaeraZenbakia)
                 EzarriKargatzen(false);
         }
@@ -303,6 +306,7 @@ public partial class MainPage : ContentPage
     /// <param name="indizea">Orduaren indizea iragarpenaren Orduak zerrendan.</param>
     private void ErakutsiOrdua(int indizea)
     {
+        // Iragarpenik edo ordu baliozkorik ez badago, ez dago zer erakutsirik
         if (_iragarpena == null || indizea < 0 || indizea >= _iragarpena.Orduak.Count) return;
 
         var datua = _iragarpena.Orduak[indizea];
@@ -324,12 +328,12 @@ public partial class MainPage : ContentPage
         lblOlatuXehetasuna.Text = $"{datua.OlatuNorabideIzena} · {datua.PeriodoTestua} s";
         MargotuTxartela(brdOlatua, datua.OlatuKolorea, lblOlatua);
 
-        // Swell-a
-        lblSwell.Text = $"{datua.SwellTestua} m";
-        lblSwellGezia.Rotation = datua.SwellNorabidea ?? 0;
-        string swellNorabidea = datua.SwellNorabidea.HasValue ? OrdukoDatua.NorabideIzena(datua.SwellNorabidea.Value) : "-";
-        lblSwellXehetasuna.Text = $"{swellNorabidea} · {datua.SwellPeriodoTestua} s";
-        MargotuTxartela(brdSwell, datua.SwellKolorea, lblSwell);
+        // Olatu luzea
+        lblOlatuLuze.Text = $"{datua.OlatuLuzeTestua} m";
+        lblOlatuLuzeGezia.Rotation = datua.OlatuLuzeNorabidea ?? 0;
+        string olatuLuzeNorabidea = datua.OlatuLuzeNorabidea.HasValue ? OrdukoDatua.NorabideIzena(datua.OlatuLuzeNorabidea.Value) : "-";
+        lblOlatuLuzeXehetasuna.Text = $"{olatuLuzeNorabidea} · {datua.OlatuLuzePeriodoTestua} s";
+        MargotuTxartela(brdOlatuLuze, datua.OlatuLuzeKolorea, lblOlatuLuze);
 
         // Haizea (kolorea abiaduraren arabera)
         lblHaizea.Text = $"{datua.HaizeTestua} kt";
@@ -347,6 +351,7 @@ public partial class MainPage : ContentPage
 
         // Egunez eguneko mareen zerrenda hautatutako orduaren egunera eraman (iragana bada, lehen egunera)
         int eguna = _iragarpena.MareakEgunka.FindIndex(e => e.Eguna == datua.Ordua.Date);
+        // Mareen daturik badago, zerrenda hautatutako egunera eraman
         if (_iragarpena.MareakEgunka.Count > 0)
             cvMareak.ScrollTo(Math.Max(0, eguna), position: ScrollToPosition.Start, animate: true);
 
@@ -366,6 +371,7 @@ public partial class MainPage : ContentPage
     {
         txartela.BackgroundColor = kolorea;
         var testuKolorea = KoloreEskala.TestuKolorea(kolorea);
+        // Testu guztiei kolore irakurgarria ezarri
         foreach (var testua in testuak)
             testua.TextColor = testuKolorea;
     }
@@ -378,18 +384,16 @@ public partial class MainPage : ContentPage
     /// <returns>Joeraren testua ("↗ Igotzen" / "↘ Jaisten") edo hutsik.</returns>
     private string KalkulatuMareaJoera(int indizea)
     {
+        // Azken orduan ez dago hurrengoarekin alderatzerik
         if (_iragarpena == null || indizea + 1 >= _iragarpena.Orduak.Count) return string.Empty;
 
         double? orain = _iragarpena.Orduak[indizea].ItsasMaila;
         double? hurrengoa = _iragarpena.Orduak[indizea + 1].ItsasMaila;
+        // Maila falta bada, ezin da joera zehaztu
         if (orain == null || hurrengoa == null) return string.Empty;
 
         return hurrengoa > orain ? "↗ Igotzen" : "↘ Jaisten";
     }
-
-    // ==========================================
-    // LEKUEN ZERRENDA (HAUTAPENA)
-    // ==========================================
 
     /// <summary>
     /// Ezkerreko zerrendan leku bat hautatzean bere iragarpena kargatzen du
@@ -401,8 +405,10 @@ public partial class MainPage : ContentPage
     {
         _kokapenaHautatua = e.CurrentSelection.FirstOrDefault() as Kokapena;
         EguneratuBotoienEgoera();
+        // Pantaila estuan, lekua hautatzean alboko panela itxi
         if (_estua && _kokapenaHautatua != null) albopanela.IsVisible = false;
 
+        // Lekurik hautatuta badago, bere iragarpena kargatu
         if (_kokapenaHautatua != null)
             await KargatuIragarpenaAsync(_kokapenaHautatua, false);
     }
@@ -415,6 +421,7 @@ public partial class MainPage : ContentPage
     /// <param name="e">Gertaeraren argumentuak.</param>
     private async void OnLehenetsiClicked(object? sender, EventArgs e)
     {
+        // Lekurik hautatuta ez badago, ez dago zer egin
         if (_kokapenaHautatua == null) return;
 
         // Defektuzko bakarra egon dadin, besteei marka kendu
@@ -434,9 +441,11 @@ public partial class MainPage : ContentPage
     /// <param name="e">Gertaeraren argumentuak.</param>
     private async void OnEzabatuClicked(object? sender, EventArgs e)
     {
+        // Gutxienez leku bat geratu behar da zerrendan
         if (_kokapenaHautatua == null || listaKokapenak.Count <= 1) return;
 
         bool baieztatu = await DisplayAlert("Ezabatu", $"Ziur zaude \"{_kokapenaHautatua.Izena}\" ezabatu nahi duzula?", "Bai", "Ez");
+        // Erabiltzaileak ezetz esan badu, ez ezabatu
         if (!baieztatu) return;
 
         bool lehenetsiaZen = _kokapenaHautatua.Lehenetsia;
@@ -463,6 +472,7 @@ public partial class MainPage : ContentPage
         bool baieztatu = await DisplayAlert("Cachea hustu",
             "Iragarpenen cachea eta gordetako leku guztiak ezabatuko dira. Jarraitu?",
             "Bai", "Ez");
+        // Erabiltzaileak ezetz esan badu, ez hustu
         if (!baieztatu) return;
 
         _zerbitzua.HustuCachea();
@@ -472,10 +482,6 @@ public partial class MainPage : ContentPage
         KargatuKokapenGordeak();
         await DisplayAlert("Ondo", "Cachea hustu da.", "Ados");
     }
-
-    // ==========================================
-    // LEKU BERRIA BILATU
-    // ==========================================
 
     /// <summary>
     /// Bilatzailearen testua aztertzen du: koordenatuak badira zuzenean
@@ -520,6 +526,7 @@ public partial class MainPage : ContentPage
         }
         catch (Exception ex)
         {
+            // Bilaketak huts egin du (normalean Interneterik ez dagoelako): abisua eta atera, ez dago emaitzarik erakusteko
             await DisplayAlert("Errorea", $"Ezin izan da lekua bilatu. Egiaztatu Interneteko konexioa.\n\n{ex.Message}", "Ados");
             return;
         }
@@ -528,6 +535,7 @@ public partial class MainPage : ContentPage
             EzarriKargatzen(false);
         }
 
+        // Ez da lekurik aurkitu
         if (emaitzak.Count == 0)
         {
             await DisplayAlert("Abisua", $"Ez da \"{testua}\" izeneko lekurik aurkitu.", "Ados");
@@ -545,6 +553,7 @@ public partial class MainPage : ContentPage
 
         // Hainbat emaitza: modalean aukeratzeko erakutsi
         listaEmaitzak.Clear();
+        // Emaitzak modalaren zerrendara pasa
         foreach (var emaitza in emaitzak)
             listaEmaitzak.Add(emaitza);
 
@@ -565,6 +574,7 @@ public partial class MainPage : ContentPage
         lat = lon = 0;
         // Bi zenbaki hamartar (puntuarekin), koma, puntu eta koma edo zuriunez bereizita
         var bat = Regex.Match(testua, @"^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$");
+        // Testua ez da "zenbakia, zenbakia" formatukoa
         if (!bat.Success) return false;
 
         lat = double.Parse(bat.Groups[1].Value, CultureInfo.InvariantCulture);
@@ -588,6 +598,7 @@ public partial class MainPage : ContentPage
         {
             // Kokapena erabiltzeko baimena eskatu
             var baimena = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
+            // Baimenik ez bada eman, ezin da kokapena lortu
             if (baimena != PermissionStatus.Granted)
             {
                 await DisplayAlert("Abisua", "Kokapena erabiltzeko baimena behar da. Gaitu sistemaren ezarpenetan.", "Ados");
@@ -601,11 +612,13 @@ public partial class MainPage : ContentPage
         }
         catch (FeatureNotEnabledException)
         {
+            // Gailuak kokapen-zerbitzua itzalita dauka (baimena ematea ez da nahikoa)
             await DisplayAlert("Abisua", "Kokapen-zerbitzua desgaituta dago. Gaitu sistemaren ezarpenetan.", "Ados");
             return;
         }
         catch (Exception ex)
         {
+            // Beste edozein errore (GPS seinalerik ez, denbora-muga...): abisatu eta kokapenik gabe jarraitu
             await DisplayAlert("Errorea", $"Ezin izan da kokapena lortu.\n\n{ex.Message}", "Ados");
             return;
         }
@@ -614,6 +627,7 @@ public partial class MainPage : ContentPage
             EzarriKargatzen(false);
         }
 
+        // Kokapenik lortu ez bada, abisatu eta atera
         if (kokapena == null)
         {
             await DisplayAlert("Abisua", "Ezin izan da gailuaren kokapena lortu.", "Ados");
@@ -631,10 +645,6 @@ public partial class MainPage : ContentPage
         await GehituEtaHautatuAsync(nireKokapena);
     }
 
-    // ==========================================
-    // MODALA: BILAKETAREN EMAITZAK
-    // ==========================================
-
     /// <summary>
     /// Modalean emaitza bat aukeratzean, modala itxi eta lekua gehitu/hautatzen du.
     /// </summary>
@@ -642,6 +652,7 @@ public partial class MainPage : ContentPage
     /// <param name="e">Hautapen berria eta aurrekoa.</param>
     private async void OnEmaitzaSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
+        // Hautapena kentzean (null) ez da ezer egin behar
         if (e.CurrentSelection.FirstOrDefault() is not Kokapena aukeratua) return;
 
         vistaEmaitzak.IsVisible = false;
@@ -659,10 +670,6 @@ public partial class MainPage : ContentPage
         listaEmaitzak.Clear();
     }
 
-    // ==========================================
-    // EGUNERATU (CACHEA ALDE BATERA UTZITA)
-    // ==========================================
-
     /// <summary>
     /// Hautatutako lekuaren datuak WebAPIari berriz eskatzen dizkio, cachea
     /// erabili gabe.
@@ -671,13 +678,10 @@ public partial class MainPage : ContentPage
     /// <param name="e">Gertaeraren argumentuak.</param>
     private async void OnEguneratuClicked(object? sender, EventArgs e)
     {
+        // Lekurik hautatuta ez badago, ez dago zer berritu
         if (_kokapenaHautatua == null) return;
         await KargatuIragarpenaAsync(_kokapenaHautatua, true);
     }
-
-    // ==========================================
-    // ORDU BAT HAUTATU (TAULA ETA GRAFIKOA)
-    // ==========================================
 
     /// <summary>
     /// Orduz orduko taulan zutabe bat hautatzean, ordu horren datuak
@@ -687,7 +691,9 @@ public partial class MainPage : ContentPage
     /// <param name="e">Hautapen berria eta aurrekoa.</param>
     private void OnOrduaSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
+        // Kodetik aldatzen ari bada edo iragarpenik ez badago, ez egin ezer
         if (_hautapenaAldatzen || _iragarpena == null) return;
+        // Hautapena ezabatu bada, ez dago ordurik erakusteko
         if (e.CurrentSelection.FirstOrDefault() is not OrdukoDatua datua) return;
 
         ErakutsiOrdua(_iragarpena.Orduak.IndexOf(datua));
@@ -701,11 +707,14 @@ public partial class MainPage : ContentPage
     /// <param name="e">Ukipenaren puntuak.</param>
     private void OnGrafikoaUkitu(object? sender, TouchEventArgs e)
     {
+        // Iragarpenik edo ukipenik ez badago, ez egin ezer
         if (_iragarpena == null || e.Touches.Length == 0) return;
 
         int indizea = _grafikoa.IndizeaPosiziotik(e.Touches[0].X);
+        // Grafikoaren eremutik kanpo ukitu da
         if (indizea < 0) return;
 
+        // Gaurtik aurrerako ordua taulan dago; lehenagokoa ez
         if (indizea >= _iragarpena.OraingoIndizea)
         {
             // Taulan dagoen ordua: hautatu eta bistara ekarri (SelectionChanged-ek erakusten du)
@@ -723,29 +732,30 @@ public partial class MainPage : ContentPage
         }
     }
 
-    // ==========================================
-    // DISEINU MOLDAGARRIA (telefonoa, tableta, PCa)
-    // ==========================================
-
     /// <summary>
-    /// Alboko panela irekitzen/ixten du (pantaila estuetan bakarrik ikusten diren botoiak).
+    /// Alboko panela irekitzen edo ixten du. ☰ eta ✕ botoiak pantaila estuetan bakarrik ageri dira.
     /// </summary>
+    /// <param name="sender">Sakatutako botoia.</param>
+    /// <param name="e">Gertaeraren argumentuak.</param>
     private void OnAlboaToggleClicked(object? sender, EventArgs e) =>
         albopanela.IsVisible = !albopanela.IsVisible;
 
     /// <summary>
-    /// Leihoaren zabalerara egokitzen du diseinua: pantaila estuetan alboko panela
-    /// gainjarrita (☰ botoiarekin) eta parametroak lerro anitzetan.
+    /// Leihoaren zabalerara egokitzen du diseinua. Pantaila estuetan alboko panela
+    /// gainjarri egiten da (☰ botoiarekin) eta parametro-txartelak lerro anitzetan jartzen dira.
+    /// Leihoaren tamaina aldatzen den bakoitzean exekutatzen da.
     /// </summary>
     private void EgokituInterfazea()
     {
         double w = Width;
+        // Orria oraindik neurtu gabe badago, ez dago zer egokitu
         if (w <= 0) return;
 
         bool estua = w < 900;
         double edukiZabalera = estua ? w : w - 320;
         bool txikia = edukiZabalera < 520;
 
+        // Alboko panela bakarrik ukitu estua/zabala aldatzen denean, erabiltzaileak irekita utzitakoa ez galtzeko
         if (!_diseinuaEzarrita || estua != _estua)
         {
             _diseinuaEzarrita = true;
@@ -761,18 +771,21 @@ public partial class MainPage : ContentPage
         var txartelak = gridParametroak.Children.Cast<View>().ToList();
         gridParametroak.ColumnDefinitions.Clear();
         gridParametroak.RowDefinitions.Clear();
+        // Zabal: txartelak lerro bakarrean
         if (edukiZabalera >= 900)
         {
+            // Zabala: txartel guztiak lerro bakarrean, olatuak zabalera pixka bat gehiagorekin
             gridParametroak.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(1.4, GridUnitType.Star)));
             for (int i = 1; i < txartelak.Count; i++) gridParametroak.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             for (int i = 0; i < txartelak.Count; i++) { Grid.SetRow(txartelak[i], 0); Grid.SetColumn(txartelak[i], i); Grid.SetColumnSpan(txartelak[i], 1); }
         }
         else
         {
+            // Estua: olatua lerro osoan eta gainerakoak k zutabetan (4 tabletan, 2 telefonoan)
             int k = edukiZabalera >= 520 ? 4 : 2;
             for (int i = 0; i < k; i++) gridParametroak.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             for (int i = 0; i <= (txartelak.Count - 1 + k - 1) / k; i++) gridParametroak.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            // Ordena: olatua, swell-a, marea, haizea, eguraldia (gainerakoak bikoteka)
+            // Ordena: olatua, olatu luzea, marea, haizea, eguraldia
             var ordena = new[] { txartelak[0], txartelak[1], txartelak[3], txartelak[2], txartelak[4] };
             Grid.SetRow(ordena[0], 0); Grid.SetColumn(ordena[0], 0); Grid.SetColumnSpan(ordena[0], k);
             for (int i = 1; i < ordena.Length; i++) { Grid.SetRow(ordena[i], 1 + (i - 1) / k); Grid.SetColumn(ordena[i], (i - 1) % k); Grid.SetColumnSpan(ordena[i], 1); }
@@ -781,14 +794,15 @@ public partial class MainPage : ContentPage
         vslEdukia.Padding = txikia ? new Thickness(10) : edukiZabalera < 700 ? new Thickness(16) : new Thickness(28, 24);
         vslEdukia.Spacing = txikia ? 12 : 20;
         lblLekua.FontSize = txikia ? 26 : edukiZabalera < 700 ? 32 : 38;
+        // Atal guztien barne-marjina berdina izan dadin
         foreach (var txartela in vslEdukia.Children.OfType<Border>())
             txartela.Padding = txikia ? new Thickness(12) : new Thickness(20);
         // Letra handiagoak telefonoan: balio nagusiak eta xehetasunak errazago irakurtzeko
         lblOlatua.FontSize = txikia ? 44 : 36;
-        foreach (var l in new[] { lblSwell, lblHaizea, lblMarea })
+        foreach (var l in new[] { lblOlatuLuze, lblHaizea, lblMarea })
             l.FontSize = txikia ? 30 : 24;
         lblTenperatura.FontSize = txikia ? 24 : 20;
-        foreach (var l in new[] { lblOlatuXehetasuna, lblSwellXehetasuna, lblHaizeXehetasuna, lblHurrengoMarea, lblDeskribapena })
+        foreach (var l in new[] { lblOlatuXehetasuna, lblOlatuLuzeXehetasuna, lblHaizeXehetasuna, lblHurrengoMarea, lblDeskribapena })
             l.FontSize = txikia ? 14 : 12;
         gridParametroak.ColumnSpacing = gridParametroak.RowSpacing = txikia ? 10 : 12;
         gridTaula.ColumnDefinitions[0].Width = new GridLength(txikia ? 88 : 110);
