@@ -88,7 +88,7 @@ public partial class MainPage : ContentPage
     // ==========================================
 
     /// <summary>
-    /// Gailuan gordetako lekuen zerrenda kargatzen du (hutsik hasten da lehen aldian).
+    /// Gailuan gordetako lekuen zerrenda kargatzen du (lehen aldian Zarautz jartzen da hasierako kokapen gisa).
     /// </summary>
     private void KargatuKokapenGordeak()
     {
@@ -108,6 +108,10 @@ public partial class MainPage : ContentPage
         }
 
         gordeak ??= new List<Kokapena>();
+
+        // Lehen aldian (edo zerrenda hutsik) hasierako kokapena: enuntziatuak lehenbizi ikusiko dena eskatzen du
+        if (gordeak.Count == 0)
+            gordeak.Add(new Kokapena { Izena = "Zarautz", Herrialdea = "Gipuzkoa, Euskadi", Latitudea = 43.2833, Longitudea = -2.1717, Lehenetsia = true });
 
         // Defektuzkorik ez badago, lehenengoa defektuzko bihurtu
         if (gordeak.Count > 0 && !gordeak.Any(k => k.Lehenetsia))
